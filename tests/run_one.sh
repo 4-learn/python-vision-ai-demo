@@ -18,8 +18,21 @@ START=$(date +%s)
 $PY fake_cam.py > "$OUT/cam.log"
 echo "== fake_cam（$(( $(date +%s) - START )) 秒）"
 awk '{print $NF}' "$OUT/cam.log" | grep -v 張 | sort | uniq -c
-echo "== 平台 /summary"; curl -s localhost:8001/summary; echo
+SUMMARY=$(curl -s localhost:8001/summary)
 stop_all
 echo "== server.log（重點）"
 grep -c "載入模型" "$OUT/server.log" | sed 's/^/載入模型次數：/'
-grep -E "秒，持續|Error|404|500" "$OUT/server.log" | head -12
+grep -E "秒，持續|Error|HTTP/1.1\" (404|422|500)" "$OUT/server.log" | head -12
+echo "== 對答案"
+echo "你的：  $SUMMARY"
+echo "解答：  {\"events\":25,\"alert_status\":{\"pending_review\":9,\"open\":16}}"
+$PY - "$SUMMARY" <<'PYEOF'
+import json, sys
+try:
+    got = json.loads(sys.argv[1])
+except ValueError:
+    got = {}
+ok = got.get("events") == 25 and got.get("alert_status", {}).get("open") == 16 \
+    and got.get("alert_status", {}).get("pending_review") == 9
+print("✓ 和解答一樣：修好了" if ok else "✗ 和解答不一樣：還沒修好（看上面的持續秒數、open 幾次）")
+PYEOF
