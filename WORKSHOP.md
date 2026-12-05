@@ -54,7 +54,7 @@ fake_cam 108 張：解答 7～8 秒；`a1-7-extra/1` 23 秒。其餘數字和 CP
 | 2-7-extra/1 | | fake_cam 全部 200，但 worker 0 筆、平台 0 筆 | `run_in_threadpool(...)` 前面少了 `await`：根本沒放進 queue |
 | 2-7-extra/2 | | `✗ queue 卡住了：214 張在排隊、2 張拿走了沒 ack` | `ack()` 縮排進 `if conf > 0`：沒 head 的照片永遠不 ack |
 | 2-7-extra/4 | | `✗ queue 卡住了：108 張在排隊`；平台 24 筆（只有一台） | 拿掉了讀 `sys.argv` 那兩行：兩個 worker 都是 0 號，photos.1 沒人拿 |
-| 2-7-extra/5 | | 數字對（48 筆 open 32），但比較慢 | worker 少了 `MODEL.with_suffix(".onnx")`：還在用 .pt |
+| 2-7-extra/5 | | 每台 25 筆（50 筆 open 32、pending_review 18），不是 ONNX 的 24 筆 | worker 少了 `MODEL.with_suffix(".onnx")`：還在用 .pt |
 
 ### 要老實說的
 
