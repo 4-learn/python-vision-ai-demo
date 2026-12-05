@@ -38,6 +38,8 @@ python -m uvicorn --app-dir story/a1-7 main:app --host 0.0.0.0 --port 8000
 python fake_cam.py
 ```
 
+> ⚠️ 8000、8001 要空著。上一門課的 `platform_db.py` 也用 8000，先在那個終端機按 Ctrl+C 關掉（查是誰：`lsof -i :8000`）。
+
 教師驗收（自動開關三個終端機）：`bash tests/run_a1_7.sh`，屍體：`bash tests/run_one.sh corpses/a1-7`。
 
 ## 影片
