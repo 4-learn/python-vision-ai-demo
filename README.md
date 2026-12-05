@@ -24,6 +24,7 @@ pip install -r requirements.txt
 | `corpses/aN-M-extra/` | 綜合格的加分題 |
 | `esp32/` | 燒進 ESP32 的程式；學生只改 `config.h` |
 | `platform/` | 舊平台（綜合 Workshop 2 的 `platform_db.py`），port 8001 |
+| `config.py` | 電腦這端只改這個：`SERVER_PORT`、`PLATFORM_PORT` |
 | `fake_cam.py` | 沒有板子時，用 `data/video/helmet.mp4` 假裝 ESP32 |
 | `reference/` | 上一門課沒教到的章節（OpenCV、EZCam、CNN 第一層、pose），之後的 Action 參考用 |
 
@@ -38,7 +39,7 @@ python -m uvicorn --app-dir story/a1-7 main:app --host 0.0.0.0 --port 8000
 python fake_cam.py
 ```
 
-> ⚠️ 8000、8001 要空著。上一門課的 `platform_db.py` 也用 8000，先在那個終端機按 Ctrl+C 關掉（查是誰：`lsof -i :8000`）。
+> ⚠️ port 預設 8000（server）、8001（平台），寫在 `config.py`。被別的程式佔走（例如上一門課的 `platform_db.py` 也用 8000）：關掉它，或改 `config.py` 換一個數字，開 uvicorn 的 `--port` 也跟著改。查是誰：`lsof -i :8000`。
 
 教師驗收（自動開關三個終端機）：`bash tests/run_a1_7.sh`，屍體：`bash tests/run_one.sh corpses/a1-7`。
 

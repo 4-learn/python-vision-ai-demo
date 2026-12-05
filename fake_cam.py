@@ -6,10 +6,11 @@
 """
 import sys
 
+import config
 from tools import cam
 from tools.paths import VIDEO
 
-URL = "http://localhost:8000/upload"
+URL = config.SERVER + "/upload"
 CAMERA = "cam-99"
 if len(sys.argv) > 1:
     CAMERA = sys.argv[1]

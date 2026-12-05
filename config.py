@@ -1,0 +1,10 @@
+"""config.py：電腦這一端只改這一個檔（和 ESP32 的 config.h 一樣）。
+
+8000 或 8001 已經被別的程式用走（例如上一門課的平台），就把這裡的數字改掉，
+開 server、平台時的 --port 也要跟著改成一樣的數字。
+"""
+SERVER_PORT = 8000      # 收照片的 server
+PLATFORM_PORT = 8001    # 舊平台
+
+SERVER = "http://localhost:" + str(SERVER_PORT)
+PLATFORM = "http://localhost:" + str(PLATFORM_PORT)

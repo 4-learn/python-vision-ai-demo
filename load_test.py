@@ -6,10 +6,11 @@
 import threading
 import time
 
+import config
 from tools import cam
 from tools.paths import VIDEO
 
-URL = "http://localhost:8000/upload"
+URL = config.SERVER + "/upload"
 PHOTOS = 12                       # 每台送幾張
 
 

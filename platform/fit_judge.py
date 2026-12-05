@@ -15,7 +15,7 @@ engine = create_engine("sqlite:///" + str(DB))
 df = pd.read_sql("SELECT sec, conf, duration FROM events", engine)
 print("資料庫裡有", len(df), "筆事件")
 if len(df) == 0:
-    print("沒有事件可以學：先開平台（8001）和 server（8000），跑一次 fake_cam.py")
+    print("沒有事件可以學：先開平台和 server（port 在 config.py），跑一次 fake_cam.py")
     raise SystemExit(1)
 
 # 標答案：第 2～5 秒那段是真的沒戴（1），其他是誤報（0）

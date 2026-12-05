@@ -14,8 +14,9 @@ from fastapi import FastAPI, Body, Header
 
 from tools import photo, detect, track, alert
 from tools.paths import MODEL
+import config
 
-PLATFORM = "http://localhost:8001"     # 舊平台
+PLATFORM = config.PLATFORM     # 舊平台（port 在 config.py）
 app = FastAPI()
 timer = track.Timer()
 
