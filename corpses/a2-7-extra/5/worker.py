@@ -12,7 +12,6 @@ sys.path.append(str(Path(__file__).resolve().parents[3]))
 from tools import photo, detect, track, alert, mq
 from tools.paths import MODEL
 
-MODEL = MODEL.with_suffix(".onnx")       # 2-6：改用 ONNX（先跑 export_onnx.py）
 import config
 
 WORKER = 0

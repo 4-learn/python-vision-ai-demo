@@ -33,6 +33,6 @@ def health():
 async def upload(data: bytes = Body(media_type="image/jpeg"),
                  x_camera_id: str = Header(""),
                  x_sec: float = Header(0)):
-    photo = mq.pack(x_camera_id, 0, data)
+    photo = mq.pack(x_camera_id, x_sec, data)
     await run_in_threadpool(mq.publish, photo, x_camera_id)    # 同一台攝影機 → 同一條 queue
     return {"queued": True}
