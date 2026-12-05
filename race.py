@@ -1,7 +1,9 @@
 """Action 2：很多台攝影機一起送，量兩件事。
 
     1. 每張照片等多久才拿到回應
-    2. 同一時間，有人打 /health（最簡單的網頁）要等多久：server 卡住的話，連它都會慢
+    2. 同一時間，一直打 /health：
+         要等多久（server 卡住的話，連最簡單的網頁都要等）
+         它說「這一刻有幾張正在偵測」：卡住的 server 只有閒下來才回得了，所以永遠看到 0
 
 執行（在 repo 根目錄，server 要開著）：
     python race.py            # 4 台一起送
@@ -30,6 +32,7 @@ for sec, jpg in cam.read_video(VIDEO, every=9):
 
 upload_waits = []
 health_waits = []
+seen_busy = []
 running = True
 
 
@@ -43,8 +46,9 @@ def one_camera(name):
 def ask_health():
     while running:
         t0 = time.time()
-        requests.get(config.SERVER + "/health", timeout=300)
+        r = requests.get(config.SERVER + "/health", timeout=300)
         health_waits.append(time.time() - t0)
+        seen_busy.append(r.json().get("detecting", 0))
         time.sleep(0.2)
 
 
@@ -64,3 +68,4 @@ checker.join()
 print(CAMERAS, "台 ×", PHOTOS, "張，全部送完", round(time.time() - start, 1), "秒")
 print("每張照片平均等", round(sum(upload_waits) / len(upload_waits), 2), "秒")
 print("/health 最久等", round(max(health_waits), 2), "秒")
+print("/health 看到同時在偵測：最多", max(seen_busy), "張")

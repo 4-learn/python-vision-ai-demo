@@ -10,6 +10,8 @@ APP=${1:?用法：bash tests/run_mq.sh story/a2-4 [worker 數]}
 N=${2:-1}
 export WORKERS=$N            # server 和 worker 都照這個數字分 queue
 CAMERAS=${CAMERAS:-cam-99}
+# 每台攝影機的解答：.pt 是 25 16 9；ONNX（2-6 以後）是 24 16 8
+EXPECT=${EXPECT:-"25 16 9"}
 OUT=story/my/test-$(echo "$APP" | tr '/' '_')
 mkdir -p "$OUT" story/my/platform
 rm -f story/my/platform/events.db "$OUT"/worker*.log
@@ -51,13 +53,18 @@ echo "fake_cam 送完：$SENT 秒（server 只放 queue，所以很快）"
 echo "queue 清空：  $DONE 秒（worker 全部做完）"
 for i in $(seq 0 $((N - 1))); do echo "worker $i 處理了 $(grep -c "秒，持續" "$OUT/worker$i.log") 筆事件"; done
 grep -h -E "Error|Traceback" "$OUT"/worker*.log | head -3
-echo "== 對答案（每台攝影機都應該是 25 筆：open 16、pending_review 9）"
+set -- $EXPECT
+echo "== 對答案（每台攝影機都應該是 $1 筆：open $2、pending_review $3）"
 echo "你的：  $SUMMARY"
-$PY - "$SUMMARY" "$CAMERAS" <<'PYEOF'
+$PY - "$SUMMARY" "$CAMERAS" $EXPECT <<'PYEOF'
 import json, sys
 got = json.loads(sys.argv[1]) if sys.argv[1].startswith("{") else {}
 n = len(sys.argv[2].split())
+events, opened, review = int(sys.argv[3]), int(sys.argv[4]), int(sys.argv[5])
 count = got.get("alert_status", {})
-ok = got.get("events") == 25 * n and count.get("open") == 16 * n and count.get("pending_review") == 9 * n
-print("✓ 修好了：每台都是 25 筆、open 16、pending_review 9" if ok else "✗ 還沒修好：和解答不一樣")
+ok = got.get("events") == events * n and count.get("open") == opened * n and count.get("pending_review") == review * n
+if ok:
+    print("✓ 修好了：每台都是", events, "筆、open", opened, "、pending_review", review)
+else:
+    print("✗ 還沒修好：和解答不一樣")
 PYEOF

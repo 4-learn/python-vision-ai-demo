@@ -23,7 +23,7 @@ timer = track.Timer()
 
 @app.get("/health")
 def health():
-    return {"status": "ok"}
+    return {"status": "ok", "detecting": detect.busy()}   # 這一刻有幾張正在偵測
 
 
 @app.post("/upload")

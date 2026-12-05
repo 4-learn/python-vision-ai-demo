@@ -39,5 +39,12 @@ for a in story/a2-6 corpses/a2-6; do
 done
 rm -f models/helmet-best.onnx
 $PY story/a2-6/export_onnx.py > /dev/null 2>&1
-bash tests/run_mq.sh story/a2-6 1 2>&1 | tail -7 | tee -a "$LOG"
+EXPECT="24 16 8" bash tests/run_mq.sh story/a2-6 1 2>&1 | tail -7 | tee -a "$LOG"
+
+say "######## 2-7：綜合（2 台、2 個 worker、ONNX）"
+CAMERAS="cam-01 cam-04" EXPECT="24 16 8" bash tests/run_mq.sh story/a2-7 2 2>&1 | tail -8 | tee -a "$LOG"
+for c in corpses/a2-7 corpses/a2-7-extra/1 corpses/a2-7-extra/2 corpses/a2-7-extra/4 corpses/a2-7-extra/5; do
+  say "== $c"
+  CAMERAS="cam-01 cam-04" EXPECT="24 16 8" bash tests/run_mq.sh "$c" 2 2>&1 | tail -9 | tee -a "$LOG"
+done
 say "完整紀錄：$LOG"
