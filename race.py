@@ -3,7 +3,7 @@
     1. 每張照片等多久才拿到回應
     2. 同一時間，一直打 /health：
          要等多久（server 卡住的話，連最簡單的網頁都要等）
-         它說「這一刻有幾張正在偵測」：卡住的 server 只有閒下來才回得了，所以永遠看到 0
+         它說「這一刻有幾張在排隊或偵測」：卡住的 server 只有閒下來才回得了，所以永遠看到 0
 
 執行（在 repo 根目錄，server 要開著）：
     python race.py            # 4 台一起送
@@ -68,4 +68,4 @@ checker.join()
 print(CAMERAS, "台 ×", PHOTOS, "張，全部送完", round(time.time() - start, 1), "秒")
 print("每張照片平均等", round(sum(upload_waits) / len(upload_waits), 2), "秒")
 print("/health 最久等", round(max(health_waits), 2), "秒")
-print("/health 看到同時在偵測：最多", max(seen_busy), "張")
+print("/health 看到在排隊或偵測：最多", max(seen_busy), "張")

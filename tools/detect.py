@@ -2,14 +2,17 @@
 
     load_model(path)           載入模型（server 啟動時載一次就好）
     find_heads(model, image)   照片裡 head（類別 1＝沒戴安全帽）的最高信心值；沒有就 0
-    busy()                     這一刻有幾張照片正在偵測（Action 2 用來看 server 有沒有被卡住）
+    busy()                     這一刻有幾張照片在等或正在偵測（Action 2 用來看 server 有沒有被卡住）
+
+一個模型一次只偵測一張（和真的 GPU 一樣），其他張要排隊。
 """
 import threading
 
 from ultralytics import YOLO
 
 _busy = 0
-_lock = threading.Lock()
+_count_lock = threading.Lock()
+_model_lock = threading.Lock()      # 同一時間只讓一張用模型
 
 
 def busy():
@@ -23,12 +26,13 @@ def load_model(path):
 
 def find_heads(model, image):
     global _busy
-    with _lock:
+    with _count_lock:
         _busy = _busy + 1
     try:
-        r = model.predict(image, conf=0.25, imgsz=640, verbose=False)[0]
+        with _model_lock:
+            r = model.predict(image, conf=0.25, imgsz=640, verbose=False)[0]
     finally:
-        with _lock:
+        with _count_lock:
             _busy = _busy - 1
     best = 0.0
     classes = r.boxes.cls.tolist()
