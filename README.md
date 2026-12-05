@@ -1,0 +1,49 @@
+# 影像AI進階實戰（B 模式）
+
+ESP32-CAM 只拍照 → 照片 POST 到伺服器 → 伺服器跑 YOLO → 送進上一門課的舊平台 → 判斷器決定叫不叫人。
+
+```
+ESP32-CAM／fake_cam.py ──照片──▶ server（8000）：YOLO、持續秒數 ──事件──▶ 舊平台（8001）：判斷器、資料庫
+```
+
+## 安裝
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate          # Windows：.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
+
+## 目錄
+
+| 資料夾 | 內容 |
+| --- | --- |
+| `tools/` | 黑盒子：`cam`、`photo`、`detect`、`track`、`alert`（上課只看輸入、輸出） |
+| `story/aN-M/` | Action N 第 M 格的解答；`cp` 到 `story/my/` 再改，原檔不動 |
+| `corpses/aN-M/` | 那一格的屍體：只壞一個地方 |
+| `corpses/aN-M-extra/` | 綜合格的加分題 |
+| `esp32/` | 燒進 ESP32 的程式；學生只改 `config.h` |
+| `platform/` | 舊平台（綜合 Workshop 2 的 `platform_db.py`），port 8001 |
+| `fake_cam.py` | 沒有板子時，用 `data/video/helmet.mp4` 假裝 ESP32 |
+| `reference/` | 上一門課沒教到的章節（OpenCV、EZCam、CNN 第一層、pose），之後的 Action 參考用 |
+
+## Action 1：照片從攝影機走到伺服器
+
+```bash
+# 終端機 1：舊平台
+python -m uvicorn --app-dir platform platform_db:app --port 8001
+# 終端機 2：收照片的 server
+python -m uvicorn --app-dir story/a1-7 main:app --host 0.0.0.0 --port 8000
+# 終端機 3：沒有板子就用假攝影機
+python fake_cam.py
+```
+
+教師驗收（自動開關三個終端機）：`bash tests/run_a1_7.sh`，屍體：`bash tests/run_one.sh corpses/a1-7`。
+
+## 影片
+
+`data/video/helmet.mp4`：YouTube Shorts「Helmet Dur Ho」<https://www.youtube.com/shorts/D5YCzjMCqyE>，版權屬原作者，只作課堂示範。
+
+## 授權
+
+`ultralytics` 是 AGPL-3.0：課堂使用沒問題；商用要另外取得授權。

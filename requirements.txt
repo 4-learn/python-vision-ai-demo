@@ -1,0 +1,24 @@
+# 影像AI進階實戰（B 模式）
+# Python 3.11 以上。建立虛擬環境後安裝：
+#   python3 -m venv .venv && source .venv/bin/activate
+#   pip install -r requirements.txt
+#
+# 版本和上一門課的 python-machine-learning-demo 一樣（舊平台、判斷器直接沿用）。
+# 有 NVIDIA 顯示卡：先照 https://pytorch.org 裝 GPU 版 torch，再裝這份（把下一行刪掉）。
+--extra-index-url https://download.pytorch.org/whl/cpu
+
+pandas==3.0.6
+numpy==2.4.6
+scikit-learn==1.9.1
+joblib==1.6.0
+
+torch==2.14.1
+torchvision==0.29.1
+ultralytics==8.4.173
+opencv-python==5.0.0.93
+
+requests==2.34.2
+fastapi==0.165.0
+uvicorn==0.54.0
+sqlalchemy==2.0.58
+python-multipart==0.0.34   # Action 1-4 的屍體（UploadFile）要用；不裝的話 server 會直接起不來
