@@ -2,3 +2,4 @@
 __pycache__/
 story/my/
 *.pyc
+models/*.onnx

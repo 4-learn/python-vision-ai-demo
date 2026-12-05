@@ -8,3 +8,7 @@ PLATFORM_PORT = 8001    # 舊平台
 
 SERVER = "http://localhost:" + str(SERVER_PORT)
 PLATFORM = "http://localhost:" + str(PLATFORM_PORT)
+
+# ---- Action 2：RabbitMQ ----
+MQ_HOST = "localhost"   # docker run 起來的 RabbitMQ
+WORKERS = 2             # 開幾個 worker：queue 就有幾條（photos.0、photos.1 …）

@@ -8,7 +8,7 @@ from ultralytics import YOLO
 
 def load_model(path):
     print("[detect] 載入模型", path)
-    return YOLO(str(path))
+    return YOLO(str(path), task="detect")     # .onnx 也看得懂
 
 
 def find_heads(model, image):

@@ -22,3 +22,9 @@ fastapi==0.165.0
 uvicorn==0.54.0
 sqlalchemy==2.0.58
 python-multipart==0.0.34   # Action 1-4 的屍體（UploadFile）要用；不裝的話 server 會直接起不來
+
+# Action 2：RabbitMQ、ONNX
+pika==1.5.1
+onnx==1.23.2
+onnxruntime==1.32.0
+onnxslim==0.1.99
