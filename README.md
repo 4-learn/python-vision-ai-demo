@@ -43,6 +43,22 @@ python fake_cam.py
 
 教師驗收（自動開關三個終端機）：`bash tests/run_a1_7.sh`，屍體：`bash tests/run_one.sh corpses/a1-7`。
 
+## Action 2：很多台也不卡
+
+```bash
+# RabbitMQ：一次就好，之後它會一直開著（瀏覽器 http://localhost:15672，帳號密碼 guest）
+docker run -d --name vision-mq -p 5672:5672 -p 15672:15672 rabbitmq:4-management
+
+python story/a2-6/export_onnx.py                                          # 做出 models/helmet-best.onnx
+python -m uvicorn --app-dir platform platform_db:app --port 8001          # 終端機 1
+python -m uvicorn --app-dir story/a2-7 main:app --host 0.0.0.0 --port 8000   # 終端機 2
+python story/a2-7/worker.py 0                                             # 終端機 3
+python story/a2-7/worker.py 1                                             # 終端機 4
+python fake_cam.py cam-01 & python fake_cam.py cam-04                     # 終端機 5
+```
+
+教師驗收：`bash tests/run_action2.sh`（所有解答和屍體，約 10 分鐘），結果在 `story/my/action2-report.txt`。
+
 ## 影片
 
 `data/video/helmet.mp4`：YouTube Shorts「Helmet Dur Ho」<https://www.youtube.com/shorts/D5YCzjMCqyE>，版權屬原作者，只作課堂示範。
