@@ -36,3 +36,7 @@ ok = got.get("events") == 25 and got.get("alert_status", {}).get("open") == 16 \
     and got.get("alert_status", {}).get("pending_review") == 9
 print("✓ 和解答一樣：修好了" if ok else "✗ 和解答不一樣：還沒修好（看上面的持續秒數、open 幾次）")
 PYEOF
+LOADS=$(grep -c "載入模型" "$OUT/server.log")
+if [ "$LOADS" -gt 1 ]; then
+  echo "✗ 但是模型載入了 $LOADS 次（應該只有 1 次）：結果對，每張都在重新載模型，所以很慢"
+fi
