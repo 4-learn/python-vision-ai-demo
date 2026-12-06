@@ -7,6 +7,8 @@ import time
 
 import cv2
 
+cv2.utils.logging.setLogLevel(cv2.utils.logging.LOG_LEVEL_SILENT)   # 找不到鏡頭時不要印一大堆警告
+
 INDEX = 0
 EVERY = 0.5                                 # 每幾秒取一張
 

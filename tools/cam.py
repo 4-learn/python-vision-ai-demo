@@ -11,6 +11,8 @@ import time
 import cv2
 import requests
 
+cv2.utils.logging.setLogLevel(cv2.utils.logging.LOG_LEVEL_SILENT)   # 找不到鏡頭時不要印一大堆警告
+
 
 def to_jpg(frame, size=None, quality=90):
     """一格畫面 → JPEG bytes。size=(寬, 高) 會先縮小（假裝 ESP32 的解析度）。"""

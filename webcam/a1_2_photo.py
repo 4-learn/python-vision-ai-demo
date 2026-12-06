@@ -5,6 +5,8 @@
 """
 import cv2
 
+cv2.utils.logging.setLogLevel(cv2.utils.logging.LOG_LEVEL_SILENT)   # 找不到鏡頭時不要印一大堆警告
+
 INDEX = 0                                   # 1-1 找到的號碼
 
 cap = cv2.VideoCapture(INDEX)
