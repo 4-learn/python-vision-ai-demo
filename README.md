@@ -14,7 +14,19 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-Windows（PowerShell）啟動環境用 `.venv\Scripts\Activate.ps1`。
+Windows（PowerShell）：
+
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
+
+- 第一次 `Activate.ps1` 被擋（「已停用指令碼執行」）：先跑 `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`，按 Y
+- Windows 用 `python`，不是 `python3`；路徑的 `/` 寫成 `\` 也可以
+- 複製解答：`Copy-Item -Recurse story\a1-7 story\my\a1-7`（Mac：`cp -r story/a1-7 story/my/a1-7`）
+- 第一次開 server 會跳 Windows 防火牆：按「允許」，不然 ESP32 連不進來
+- **注意：Windows 沒有實測過**（教師手邊沒有 Windows），遇到問題請回報
 
 > ⚠️ Mac（zsh）貼指令時，**行尾不要有 `# 註解`**：zsh 預設不把 `#` 當註解，`pip install -r requirements.txt  # 說明` 會把 `#` 當成套件名稱，出現 `Invalid requirement: '#'`。
 
@@ -47,9 +59,9 @@ python -m uvicorn --app-dir story/a1-7 main:app --host 0.0.0.0 --port 8000
 python fake_cam.py
 ```
 
-> ⚠️ port 預設 8000（server）、8001（平台），寫在 `config.py`。被別的程式佔走（例如上一門課的 `platform_db.py` 也用 8000）：關掉它，或改 `config.py` 換一個數字，開 uvicorn 的 `--port` 也跟著改。查是誰：`lsof -i :8000`。
+> ⚠️ port 預設 8000（server）、8001（平台），寫在 `config.py`。被別的程式佔走（例如上一門課的 `platform_db.py` 也用 8000）：關掉它，或改 `config.py` 換一個數字，開 uvicorn 的 `--port` 也跟著改。查是誰：Mac 用 `lsof -i :8000`，Windows 用 `netstat -ano | findstr :8000`。
 
-教師驗收（自動開關三個終端機）：`bash tests/run_a1_7.sh`，屍體：`bash tests/run_one.sh corpses/a1-7`。
+對答案（自動開關三個終端機，Mac、Windows 都一樣）：`python tests/check.py story/a1-7`，屍體：`python tests/check.py corpses/a1-7`。
 
 ## Action 2：很多台也不卡
 
@@ -57,15 +69,25 @@ python fake_cam.py
 # RabbitMQ：一次就好，之後它會一直開著（瀏覽器 http://localhost:15672，帳號密碼 guest）
 docker run -d --name vision-mq -p 5672:5672 -p 15672:15672 rabbitmq:4-management
 
-python story/a2-6/export_onnx.py                                          # 做出 models/helmet-best.onnx
-python -m uvicorn --app-dir platform platform_db:app --port 8001          # 終端機 1
-python -m uvicorn --app-dir story/a2-7 main:app --host 0.0.0.0 --port 8000   # 終端機 2
-python story/a2-7/worker.py 0                                             # 終端機 3
-python story/a2-7/worker.py 1                                             # 終端機 4
-python fake_cam.py cam-01 & python fake_cam.py cam-04                     # 終端機 5
+# 做出 models/helmet-best.onnx
+python story/a2-6/export_onnx.py
+# 終端機 1
+python -m uvicorn --app-dir platform platform_db:app --port 8001
+# 終端機 2
+python -m uvicorn --app-dir story/a2-7 main:app --host 0.0.0.0 --port 8000
+# 終端機 3
+python story/a2-7/worker.py 0
+# 終端機 4
+python story/a2-7/worker.py 1
+# 終端機 5
+python fake_cam.py cam-01
+# 終端機 6
+python fake_cam.py cam-04
 ```
 
-教師驗收：`bash tests/run_action2.sh`（所有解答和屍體，約 10 分鐘），結果在 `story/my/action2-report.txt`。
+對答案：`python tests/check.py story/a2-7 --workers 2 --cameras cam-01 cam-04 --onnx`。
+
+教師驗收：`python tests/run_all.py`（Action 1、2 所有解答和屍體，約 15 分鐘），結果在 `story/my/run_all-report.txt`。
 
 ## 影片
 

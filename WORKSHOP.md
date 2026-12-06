@@ -3,6 +3,11 @@
 每一格只修一具屍體；綜合格的其他具在講課時當「🔮 先猜」，也放在 `-extra/` 當加分題。
 下面的輸出是 **2026-12-05 在 CPU 機器上實跑**（torch 2.14.1+cpu、ultralytics 8.4.173、opencv 5.0.0）。GPU 筆電上信心值可能差 0.01。
 
+## 怎麼跑
+
+全部用 Python（Mac、Windows、Linux 一樣）：學生 `python tests/check.py <資料夾> [選項]`，教師 `python tests/run_all.py`。
+2026-12-06 以前的紀錄裡寫的 `bash tests/*.sh` 已經換成 `tests/check.py`，數字不變。
+
 ## Action 1
 
 | 屍體 | 症狀（實測） | 壞在哪 |
@@ -30,7 +35,7 @@
 | `a1-3-video` | 讀了 1 格，留下 1 張 | `i = i + 1` 縮排進 `if` |
 
 鏡頭的程式在老師機用 `python tests/fake_webcam.py webcam/a1_1_find.py`（helmet.mp4 假裝鏡頭 0）跑。
-路線 A 走到 1-7：`FAKE=1 bash tests/run_webcam.sh 22` → 36 張、5 筆（open 1、pending_review 4）。真的鏡頭沒有標準答案。
+路線 A 走到 1-7：`python tests/check.py story/a1-7 --webcam 22 --fake` → 36 張、5 筆（open 1、pending_review 4）。真的鏡頭沒有標準答案。
 
 ESP32 一秒只送 1～3 張：`config.py` 的 `GAP` 要改成 2，不然持續秒數永遠 0（`SEND_EVERY_MS` 已改成 200）。
 
@@ -56,7 +61,7 @@ fake_cam 108 張：解答 7～8 秒；`a1-7-extra/1` 23 秒。其餘數字和 CP
 
 ## Action 2：很多台也不卡
 
-實測機：教師機 4-learn（i7-8565U，4 核心，**沒有 GPU**）＋ RabbitMQ 4.4.1（docker）。一次跑完：`bash tests/run_action2.sh`。
+實測機：教師機 4-learn（i7-8565U，4 核心，**沒有 GPU**）＋ RabbitMQ 4.4.1（docker）。一次跑完：`python tests/run_all.py 2`。
 
 | 格 | 解答（實測） | 屍體症狀（實測） | 壞在哪 |
 | --- | --- | --- | --- |

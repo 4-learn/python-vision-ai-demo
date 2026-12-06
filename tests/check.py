@@ -1,0 +1,231 @@
+"""對答案：一行開好平台、server（和 worker），讓 fake_cam 送照片，最後印 ✓ 或 ✗。
+
+Mac、Windows、Linux 都是同一行（在 repo 根目錄）：
+
+    python tests/check.py story/a1-7                  Action 1：server 自己偵測
+    python tests/check.py corpses/a1-7                屍體也一樣跑
+    python tests/check.py story/a2-1 --race 4         Action 2-1、2-2：4 台一起送，量會不會卡
+    python tests/check.py story/a2-4 --workers 1      Action 2-4 以後：有 worker.py 的
+    python tests/check.py story/a2-7 --workers 2 --cameras cam-01 cam-04 --onnx
+    python tests/check.py story/a1-7 --webcam 30      路線 A：用筆電鏡頭拍 30 秒（沒有標準答案）
+    python tests/check.py story/a1-7 --fresh          從頭來：沒有判斷器 → fit → 再跑一次
+
+Action 2-4 以後要先開 RabbitMQ：
+    docker run -d --name vision-mq -p 5672:5672 -p 15672:15672 rabbitmq:4-management
+"""
+import argparse
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import helpers as h  # noqa: E402
+
+# 每台攝影機的解答：(筆數, open, pending_review)
+ANSWER_PT = (25, 16, 9)
+ANSWER_ONNX = (24, 16, 8)
+
+
+def basic(app, cameras, expect):
+    """Action 1：平台＋server（自己偵測）＋fake_cam。"""
+    out = h.out_dir(app)
+    h.reset_platform(judge=True)
+    procs = h.start_all(app, out)
+    try:
+        h.warmup()
+        t0 = time.time()
+        h.run_cam(cameras, out)
+        print("== fake_cam（" + str(round(time.time() - t0)) + " 秒）")
+        for c in cameras:
+            print(c, h.count_codes(out / ("cam-" + c + ".log")))
+        got = h.summary()
+    finally:
+        h.stop(procs)
+    show_server(out / "server.log")
+    loads = len(h.grep(out / "server.log", "載入模型"))
+    print("載入模型次數：", loads)
+    return h.verdict(got, cameras, expect, loads)
+
+
+def show_server(log):
+    print("== server 印出來的（前 12 行）")
+    lines = h.grep(log, "秒，持續")
+    for x in lines[:12]:
+        print(x)
+    errors = [x for x in h.grep(log, "Error") if "Traceback" not in x][:3]
+    for x in errors:
+        print(x)
+
+
+def fresh(app):
+    """從頭來：平台沒有判斷器 → fake_cam → fit_judge → 清掉事件 → fake_cam 再一次。"""
+    out = h.out_dir(app)
+    h.reset_platform(judge=False)
+    procs = h.start_all(app, out)
+    try:
+        print("== 第一輪：平台沒有判斷器（只看信心值 0.8／0.5）")
+        h.run_cam(["cam-99"], out)
+        print(h.summary())
+    finally:
+        h.stop(procs)
+    print("== fit 判斷器")
+    r = subprocess.run([h.PY, "platform/fit_judge.py"], cwd=h.ROOT)
+    if r.returncode != 0:
+        return False
+    (h.PLATFORM_DIR / "events.db").unlink()
+    procs = h.start_all(app, out)
+    try:
+        print("== 第二輪：平台改用判斷器")
+        h.run_cam(["cam-99"], out)
+        got = h.summary()
+    finally:
+        h.stop(procs)
+    show_server(out / "server.log")
+    return h.verdict(got, ["cam-99"], ANSWER_PT)
+
+
+def race(app, n):
+    """Action 2-1、2-2：n 台一起送，看 /health 會不會被卡住。"""
+    out = h.out_dir(app)
+    h.reset_platform(judge=True)
+    procs = h.start_all(app, out)
+    try:
+        h.warmup()
+        print("== " + str(app) + "，" + str(n) + " 台一起送")
+        subprocess.run([h.PY, "race.py", str(n)], cwd=h.ROOT)
+    finally:
+        h.stop(procs)
+    return True
+
+
+def with_workers(app, n, cameras, expect):
+    """Action 2-4 以後：平台＋server（只放 queue）＋n 個 worker。"""
+    from tools import mq
+    out = h.out_dir(app)
+    h.reset_platform(judge=True)
+    env = {"WORKERS": str(n)}
+    os.environ["WORKERS"] = str(n)
+    mq.WORKERS = n
+    try:
+        mq.purge()
+    except Exception:
+        print("✗ 連不上 RabbitMQ：先 docker run（看這支程式最上面的說明）")
+        return False
+    procs = h.start_all(app, out, env)
+    workers = []
+    for i in range(n):
+        workers.append(h.start([str(Path(app) / "worker.py"), str(i)], out / ("worker" + str(i) + ".log"), env))
+    try:
+        for t in range(60):
+            ready = 0
+            for i in range(n):
+                if h.grep(out / ("worker" + str(i) + ".log"), "等 photos"):
+                    ready = ready + 1
+            if ready == n:
+                break
+            time.sleep(1)
+        t0 = time.time()
+        h.run_cam(cameras, out)
+        sent = round(time.time() - t0)
+        last = None
+        still = 0
+        for t in range(600):
+            left, busy = queue_state()
+            if left == 0 and busy == 0:
+                break
+            if (left, busy) == last:
+                still = still + 1
+            else:
+                still = 0
+            last = (left, busy)
+            if still >= 30:
+                print("✗ queue 卡住了：還有", left, "張在排隊、", busy, "張拿走了沒 ack，30 秒都沒變")
+                break
+            time.sleep(1)
+        done = round(time.time() - t0)
+        got = h.summary()
+    finally:
+        h.stop(workers + procs)
+    print("== " + str(app) + "：" + str(n) + " 個 worker，攝影機：" + " ".join(cameras))
+    print("fake_cam 送完：", sent, "秒（server 只放 queue，所以很快）")
+    print("queue 清空：  ", done, "秒（worker 全部做完）")
+    for i in range(n):
+        log = out / ("worker" + str(i) + ".log")
+        print("worker", i, "處理了", len(h.grep(log, "秒，持續")), "筆事件")
+        for x in h.grep(log, "Error")[:2]:
+            print("   ", x)
+    return h.verdict(got, cameras, expect)
+
+
+def queue_state():
+    """(還在排隊幾張, 拿走了還沒 ack 幾張)"""
+    import requests
+    try:
+        qs = requests.get("http://localhost:15672/api/queues", auth=("guest", "guest"), timeout=5).json()
+    except Exception:
+        from tools import mq
+        return sum(mq.counts().values()), 0
+    left = 0
+    busy = 0
+    for q in qs:
+        if q["name"].startswith("photos."):
+            left = left + q.get("messages_ready", 0)
+            busy = busy + q.get("messages_unacknowledged", 0)
+    return left, busy
+
+
+def webcam(app, seconds, fake):
+    """路線 A：筆電鏡頭拍 seconds 秒。沒有標準答案：看有沒有收到事件、有沒有分流。"""
+    out = h.out_dir("webcam")
+    h.reset_platform(judge=True)
+    procs = h.start_all(app, out)
+    try:
+        h.warmup()
+        args = ["webcam_cam.py", "cam-web", "0", str(seconds)]
+        if fake:
+            args = ["tests/fake_webcam.py"] + args
+        p = h.start(args, out / "cam.log")
+        p.wait()
+        got = h.summary()
+    finally:
+        h.stop(procs)
+    log = out / "cam.log"
+    print("== webcam_cam.py 拍", seconds, "秒")
+    print(h.grep(log, "共送")[-1:] or h.tail(log, 5))
+    print(h.count_codes(log))
+    show_server(out / "server.log")
+    print("== 平台：", got)
+    print("（真的鏡頭沒有標準答案：有收到事件、有 open 也有 pending_review 就對了）")
+    return True
+
+
+def main():
+    ap = argparse.ArgumentParser(description="對答案（Mac、Windows、Linux 都一樣）")
+    ap.add_argument("app", help="story/a1-7、corpses/a1-7 …")
+    ap.add_argument("--workers", type=int, help="有 worker.py：開幾個 worker")
+    ap.add_argument("--cameras", nargs="+", default=["cam-99"], help="幾台假攝影機一起送")
+    ap.add_argument("--onnx", action="store_true", help="2-6 以後：解答是 ONNX 的 24／16／8")
+    ap.add_argument("--race", type=int, help="2-1、2-2：幾台一起送，量會不會卡")
+    ap.add_argument("--webcam", type=int, help="路線 A：用筆電鏡頭拍幾秒")
+    ap.add_argument("--fake", action="store_true", help="沒有鏡頭：用 helmet.mp4 假裝鏡頭（老師驗收用）")
+    ap.add_argument("--fresh", action="store_true", help="從頭來：沒有判斷器 → fit → 再跑一次")
+    a = ap.parse_args()
+    app = a.app.rstrip("/\\")
+    expect = ANSWER_ONNX if a.onnx else ANSWER_PT
+    if a.race:
+        ok = race(app, a.race)
+    elif a.webcam:
+        ok = webcam(app, a.webcam, a.fake)
+    elif a.fresh:
+        ok = fresh(app)
+    elif a.workers:
+        ok = with_workers(app, a.workers, a.cameras, expect)
+    else:
+        ok = basic(app, a.cameras, expect)
+    sys.exit(0 if ok else 1)
+
+
+if __name__ == "__main__":
+    main()

@@ -9,7 +9,7 @@
     終端機 3：python corpses/a2-7-extra/5/worker.py 0
     終端機 4：python corpses/a2-7-extra/5/worker.py 1
     再讓攝影機送：ESP32，或 python fake_cam.py cam-01 和 python fake_cam.py cam-04
-教師驗收：CAMERAS="cam-01 cam-04" bash tests/run_mq.sh corpses/a2-7-extra/5 2
+教師驗收：python tests/check.py corpses/a2-7-extra/5 --workers 2 --cameras cam-01 cam-04 --onnx
 """
 import sys
 from pathlib import Path

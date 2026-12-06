@@ -1,0 +1,109 @@
+"""教師驗收：所有解答、屍體跑一次，最後印一張總表（Mac、Windows、Linux 都一樣）。
+
+    python tests/run_all.py            Action 1、2 全部（Action 2 要 RabbitMQ）
+    python tests/run_all.py 1          只跑 Action 1
+    python tests/run_all.py 2          只跑 Action 2
+
+完整輸出存在 story/my/run_all-report.txt。
+每一項都有「預期」：解答要 ✓，屍體要 ✗（而且是那個症狀）。
+"""
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+PY = sys.executable
+REPORT = ROOT / "story" / "my" / "run_all-report.txt"
+
+# (名稱, 指令, 預期)  預期："pass" 要 ✓、"fail" 要 ✗、"run" 只要跑得完、或輸出裡要有的一段字
+A1 = [
+    ("1-1 C 影片", ["video/a1_1_info.py"], "共 323 格"),
+    ("1-1 C 屍體", ["corpses/a1-1-video/a1_1_info.py"], "打不開"),
+    ("1-2 C 影片", ["video/a1_2_photo.py"], "第 3 秒"),
+    ("1-2 C 屍體", ["corpses/a1-2-video/a1_2_photo.py"], "拿不到"),
+    ("1-3 C 影片", ["video/a1_3_every.py"], "留下 108 張"),
+    ("1-3 C 屍體", ["corpses/a1-3-video/a1_3_every.py"], "讀了 1 格"),
+    ("1-1 A 鏡頭（假）", ["tests/fake_webcam.py", "webcam/a1_1_find.py"], "找到 1 個鏡頭"),
+    ("1-1 A 屍體（假）", ["tests/fake_webcam.py", "corpses/a1-1-webcam/a1_1_find.py"], "找到 0 個鏡頭"),
+    ("1-2 A 鏡頭（假）", ["tests/fake_webcam.py", "webcam/a1_2_photo.py"], "拍好了"),
+    ("1-2 A 屍體（假）", ["tests/fake_webcam.py", "corpses/a1-2-webcam/a1_2_photo.py"], "could not find a writer"),
+    ("1-3 A 鏡頭（假）", ["tests/fake_webcam.py", "webcam/a1_3_rate.py"], "留下 10 張"),
+    ("1-3 A 屍體（假）", ["tests/fake_webcam.py", "corpses/a1-3-webcam/a1_3_rate.py"], "留下 0 張"),
+    ("1-7 解答（從頭）", ["tests/check.py", "story/a1-7", "--fresh"], "pass"),
+    ("1-7 屍體", ["tests/check.py", "corpses/a1-7"], "fail"),
+    ("1-7 extra/1", ["tests/check.py", "corpses/a1-7-extra/1"], "模型載入了"),
+    ("1-7 extra/2", ["tests/check.py", "corpses/a1-7-extra/2"], "fail"),
+    ("1-7 extra/4", ["tests/check.py", "corpses/a1-7-extra/4"], "fail"),
+    ("1-7 extra/5", ["tests/check.py", "corpses/a1-7-extra/5"], "fail"),
+    ("路線 A 到 1-7（假）", ["tests/check.py", "story/a1-7", "--webcam", "20", "--fake"], "run"),
+]
+TWO = ["--cameras", "cam-01", "cam-04"]
+A2 = [
+    ("2-1 量測", ["tests/check.py", "story/a2-1", "--race", "4"], "run"),
+    ("2-2 解答", ["tests/check.py", "story/a2-2", "--race", "4"], "run"),
+    ("2-2 屍體", ["tests/check.py", "corpses/a2-2", "--race", "4"], "最多 0 張"),
+    ("2-3 解答", ["story/a2-3/mq_hello.py"], "拿到 5 個"),
+    ("2-3 屍體", ["corpses/a2-3/mq_hello.py"], "拿到 0 個"),
+    ("2-4 解答", ["tests/check.py", "story/a2-4", "--workers", "1"], "pass"),
+    ("2-4 屍體", ["tests/check.py", "corpses/a2-4", "--workers", "1"], "queue 卡住了"),
+    ("2-5 解答", ["tests/check.py", "story/a2-5", "--workers", "2"] + TWO, "pass"),
+    ("2-5 屍體", ["tests/check.py", "corpses/a2-5", "--workers", "2"] + TWO, "fail"),
+    ("2-6 屍體（320）", ["corpses/a2-6/export_onnx.py"], "run"),
+    ("2-6 屍體比較", ["corpses/a2-6/compare.py"], "張有 head"),
+    ("2-6 解答（640）", ["story/a2-6/export_onnx.py"], "run"),
+    ("2-6 解答比較", ["story/a2-6/compare.py"], "張有 head"),
+    ("2-6 worker", ["tests/check.py", "story/a2-6", "--workers", "1", "--onnx"], "pass"),
+    ("2-7 解答", ["tests/check.py", "story/a2-7", "--workers", "2", "--onnx"] + TWO, "pass"),
+    ("2-7 屍體", ["tests/check.py", "corpses/a2-7", "--workers", "2", "--onnx"] + TWO, "fail"),
+    ("2-7 extra/1", ["tests/check.py", "corpses/a2-7-extra/1", "--workers", "2", "--onnx"] + TWO, "fail"),
+    ("2-7 extra/2", ["tests/check.py", "corpses/a2-7-extra/2", "--workers", "2", "--onnx"] + TWO, "queue 卡住了"),
+    ("2-7 extra/4", ["tests/check.py", "corpses/a2-7-extra/4", "--workers", "2", "--onnx"] + TWO, "queue 卡住了"),
+    ("2-7 extra/5", ["tests/check.py", "corpses/a2-7-extra/5", "--workers", "2", "--onnx"] + TWO, "fail"),
+]
+
+
+def run(name, args, expect, report):
+    t0 = time.time()
+    r = subprocess.run([PY] + args, cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace",
+                       env={**__import__("os").environ, "PYTHONIOENCODING": "utf-8"})
+    out = r.stdout + r.stderr
+    report.write("\n######## " + name + "：python " + " ".join(args) + "\n" + out)
+    if expect == "pass":
+        ok = "✓ 修好了" in out
+    elif expect == "fail":
+        ok = "✗ 還沒修好" in out
+    elif expect == "run":
+        ok = r.returncode == 0
+    else:
+        ok = expect in out
+    last = ""
+    for line in out.splitlines():
+        if line.startswith("✓") or line.startswith("✗") or expect in line:
+            last = line.strip()
+    mark = "OK " if ok else "!! "
+    print(mark + name.ljust(18) + str(round(time.time() - t0)).rjust(4) + " 秒  " + last[:70], flush=True)
+    return ok
+
+
+def main():
+    which = sys.argv[1:] or ["1", "2"]
+    items = []
+    if "1" in which:
+        items = items + A1
+    if "2" in which:
+        items = items + A2
+    REPORT.parent.mkdir(parents=True, exist_ok=True)
+    bad = 0
+    with open(REPORT, "w", encoding="utf-8") as report:
+        for name, args, expect in items:
+            if not run(name, args, expect, report):
+                bad = bad + 1
+    print()
+    print("全部", len(items), "項，", "沒問題" if bad == 0 else str(bad) + " 項和預期不同（!! 那幾行）")
+    print("完整輸出：", REPORT)
+    sys.exit(0 if bad == 0 else 1)
+
+
+if __name__ == "__main__":
+    main()
