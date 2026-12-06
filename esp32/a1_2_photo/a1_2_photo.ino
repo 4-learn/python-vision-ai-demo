@@ -10,6 +10,10 @@ void setup() {
     return;
   }
   camera_fb_t *fb = take_photo();
+  if (!fb) {
+    Serial.println("[cam] capture failed");   // 相機開了，但拍不到
+    return;
+  }
   Serial.printf("[cam] %dx%d, %d KB\n", fb->width, fb->height, fb->len / 1024);
   give_back(fb);       // 用完一定要還
 }

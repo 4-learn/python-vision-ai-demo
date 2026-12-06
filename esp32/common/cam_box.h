@@ -101,6 +101,8 @@ inline bool camera_start() {
     Serial.printf("Camera init failed with error 0x%x\n", err);
     return false;
   }
+  sensor_t *sensor = esp_camera_sensor_get();
+  Serial.printf("[cam] sensor 0x%x, psram %d KB\n", sensor ? sensor->id.PID : 0, ESP.getPsramSize() / 1024);
   return true;
 }
 
