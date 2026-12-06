@@ -12,3 +12,8 @@ PLATFORM = "http://localhost:" + str(PLATFORM_PORT)
 # ---- Action 2：RabbitMQ ----
 MQ_HOST = "localhost"   # docker run 起來的 RabbitMQ
 WORKERS = 2             # 開幾個 worker：queue 就有幾條（photos.0、photos.1 …）
+
+# ---- 持續秒數：隔多久沒看到就算「新的一段」 ----
+# fake_cam 一秒 10 張、webcam_cam 一秒約 10 張：0.5 秒
+# ESP32 一秒只送 1 張：要改成 2 秒以上，不然每一張都被當成新的一段（持續秒數永遠 0）
+GAP = 0.5

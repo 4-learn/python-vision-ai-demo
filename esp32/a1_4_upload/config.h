@@ -10,4 +10,4 @@
 #define SERVER_URL    "http://192.168.1.20:8000/upload"   // 改成你電腦的 IP
 #define CAMERA_ID     "cam-01"
 #define API_KEY       "dev-device"
-#define SEND_EVERY_MS 1000
+#define SEND_EVERY_MS 200      // 拍完等 0.2 秒再拍；config.py 的 GAP 要比「兩張的間隔」大

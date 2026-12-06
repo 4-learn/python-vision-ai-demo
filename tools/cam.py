@@ -1,14 +1,27 @@
-"""黑盒子：假攝影機用的工具。
+"""黑盒子：攝影機那一端的工具（沒有 ESP32 的人用）。
 
     read_video(path, every=3, size=None)   讀影片，每 every 格給你 (第幾秒, JPEG bytes)
+    read_webcam(index=0, every_sec=0.5)    讀筆電鏡頭，每 every_sec 秒給你 (第幾秒, JPEG bytes)
     send_photo(url, camera, sec, jpg)      POST 一張照片給 server，回傳狀態碼（連不上是 -1）
+
+ESP32、webcam_cam.py、fake_cam.py 送的東西一模一樣：body 是整張 JPEG，header 帶哪一台、第幾秒。
 """
+import time
+
 import cv2
 import requests
 
 
+def to_jpg(frame, size=None, quality=90):
+    """一格畫面 → JPEG bytes。size=(寬, 高) 會先縮小（假裝 ESP32 的解析度）。"""
+    if size:
+        frame = cv2.resize(frame, size)
+    ok, buf = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, quality])
+    return buf.tobytes()
+
+
 def read_video(path, every=3, size=None, quality=90):
-    """讀影片，每 every 格取 1 格，壓成 JPEG。size=(寬, 高) 會先縮小（假裝 ESP32 的解析度）。"""
+    """讀影片，每 every 格取 1 格，壓成 JPEG。"""
     cap = cv2.VideoCapture(str(path))
     fps = cap.get(cv2.CAP_PROP_FPS)
     i = 0
@@ -17,16 +30,35 @@ def read_video(path, every=3, size=None, quality=90):
         if not ok:
             break
         if i % every == 0:
-            if size:
-                frame = cv2.resize(frame, size)
-            ok, buf = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, quality])
-            yield round(i / fps, 1), buf.tobytes()
+            yield round(i / fps, 1), to_jpg(frame, size, quality)
         i = i + 1
     cap.release()
 
 
+def read_webcam(index=0, every_sec=0.5, size=None, quality=90, seconds=None):
+    """讀筆電鏡頭，每 every_sec 秒取 1 格，壓成 JPEG。seconds：拍幾秒就停（None＝一直拍）。"""
+    cap = cv2.VideoCapture(index)
+    if not cap.isOpened():
+        raise RuntimeError("打不開鏡頭 " + str(index) + "：換一個號碼試試，或檢查鏡頭權限")
+    start = time.time()
+    last = -every_sec
+    try:
+        while True:
+            ok, frame = cap.read()
+            if not ok:
+                break
+            now = time.time() - start
+            if seconds is not None and now > seconds:
+                break
+            if now - last >= every_sec:
+                last = now
+                yield round(now, 1), to_jpg(frame, size, quality)
+    finally:
+        cap.release()
+
+
 def send_photo(url, camera, sec, jpg, api_key="dev-device", timeout=10):
-    """和 ESP32 送一模一樣的東西：body 是整張 JPEG，header 帶哪一台、第幾秒。"""
+    """和 ESP32 送一模一樣的東西。"""
     headers = {"Content-Type": "image/jpeg", "X-Camera-Id": camera,
                "X-Sec": str(sec), "X-API-Key": api_key}
     try:

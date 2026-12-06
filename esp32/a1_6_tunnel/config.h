@@ -10,4 +10,4 @@
 #define SERVER_URL    "https://xxxx.trycloudflare.com/upload"   // 換成 cloudflared 印出來的網址
 #define CAMERA_ID     "cam-01"
 #define API_KEY       "dev-device"
-#define SEND_EVERY_MS 1000
+#define SEND_EVERY_MS 200      // 拍完等 0.2 秒再拍；config.py 的 GAP 要比「兩張的間隔」大

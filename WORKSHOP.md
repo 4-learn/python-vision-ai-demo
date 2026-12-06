@@ -18,6 +18,22 @@
 | `a1-7-extra/4` | 25 筆全部 open，持續秒數＝影片第幾秒（最大 8.1） | `timer.update` 搬到 `if conf == 0` 前面 |
 | `a1-7-extra/5` | 有 head 的 25 張 `→ 500`；server：`404 ... localhost:8000/events`；平台 0 筆 | `PLATFORM` 寫成 8000 |
 
+### 1-1～1-3：路線 A（筆電鏡頭）、C（影片）
+
+| 屍體 | 症狀（實測） | 壞在哪 |
+| --- | --- | --- |
+| `a1-1-webcam` | 找到 0 個鏡頭 | `range(0)` |
+| `a1-2-webcam` | `cv2.error: could not find a writer for the specified extension` | 檔名 `webcam.jgp` |
+| `a1-3-webcam` | 留下 0 張 | `now - last <= EVERY`（判斷寫反） |
+| `a1-1-video` | 打不開： data/video/helmet.mp3 | 副檔名 `.mp3` |
+| `a1-2-video` | 拿不到第 3 秒 | `SEC * fps * 10`：跳到第 900 格 |
+| `a1-3-video` | 讀了 1 格，留下 1 張 | `i = i + 1` 縮排進 `if` |
+
+鏡頭的程式在老師機用 `python tests/fake_webcam.py webcam/a1_1_find.py`（helmet.mp4 假裝鏡頭 0）跑。
+路線 A 走到 1-7：`FAKE=1 bash tests/run_webcam.sh 22` → 36 張、5 筆（open 1、pending_review 4）。真的鏡頭沒有標準答案。
+
+ESP32 一秒只送 1～3 張：`config.py` 的 `GAP` 要改成 2，不然持續秒數永遠 0（`SEND_EVERY_MS` 已改成 200）。
+
 ### a1-7 修好後（解答）
 
 ```

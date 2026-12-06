@@ -25,10 +25,14 @@ pip install -r requirements.txt
 | `esp32/` | 燒進 ESP32 的程式；學生只改 `config.h` |
 | `platform/` | 舊平台（綜合 Workshop 2 的 `platform_db.py`），port 8001 |
 | `config.py` | 電腦這端只改這個：`SERVER_PORT`、`PLATFORM_PORT` |
-| `fake_cam.py` | 沒有板子時，用 `data/video/helmet.mp4` 假裝 ESP32 |
+| `fake_cam.py` | 路線 C（都沒有）：用 `data/video/helmet.mp4` 假裝攝影機 |
+| `webcam_cam.py` | 路線 A（筆電鏡頭）：OpenCV 讀鏡頭，送的東西和 ESP32 一樣 |
+| `webcam/`、`video/` | 路線 A、C 的 1-1～1-3 練習（ESP32 那組做 `esp32/`） |
 | `reference/` | 上一門課沒教到的章節（OpenCV、EZCam、CNN 第一層、pose），之後的 Action 參考用 |
 
 ## Action 1：照片從攝影機走到伺服器
+
+三條路送的都是同一個 `POST /upload`：A 筆電鏡頭（`webcam_cam.py`）、B ESP32-CAM（`esp32/`）、C 影片（`fake_cam.py`）。只有 C 每次結果一樣、可以對答案，大家先用 C 確定 server 是對的。
 
 ```bash
 # 終端機 1：舊平台
