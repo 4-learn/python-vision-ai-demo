@@ -50,8 +50,27 @@
 #define VSYNC_GPIO_NUM 25
 #define HREF_GPIO_NUM 23
 #define PCLK_GPIO_NUM 22
+#elif defined(CAMERA_MODEL_ESP32S3_N16R8)
+// ESP32-S3 N16R8 相機板（常見的 USB-C 款，腳位和 Espressif ESP32-S3-EYE 一樣）
+// Arduino IDE：開發板選 ESP32S3 Dev Module、USB CDC On Boot = Enabled、PSRAM = OPI PSRAM、Flash Size = 16MB
+#define PWDN_GPIO_NUM -1
+#define RESET_GPIO_NUM -1
+#define XCLK_GPIO_NUM 15
+#define SIOD_GPIO_NUM 4
+#define SIOC_GPIO_NUM 5
+#define Y9_GPIO_NUM 16
+#define Y8_GPIO_NUM 17
+#define Y7_GPIO_NUM 18
+#define Y6_GPIO_NUM 12
+#define Y5_GPIO_NUM 10
+#define Y4_GPIO_NUM 8
+#define Y3_GPIO_NUM 9
+#define Y2_GPIO_NUM 11
+#define VSYNC_GPIO_NUM 6
+#define HREF_GPIO_NUM 7
+#define PCLK_GPIO_NUM 13
 #else
-#error "config.h 要選一個機型，例如 #define CAMERA_MODEL_AI_THINKER"
+#error "config.h 要選一個機型，例如 #define CAMERA_MODEL_AI_THINKER 或 CAMERA_MODEL_ESP32S3_N16R8"
 #endif
 
 #ifndef FRAME_SIZE
