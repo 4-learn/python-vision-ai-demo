@@ -100,4 +100,9 @@ fake_cam 108 張：解答 7～8 秒；`a1-7-extra/1` 23 秒。其餘數字和 CP
 - 1-1 `a1_1_hello`：上傳成功（`Hash of data verified`、`Hard resetting via RTS pin...`）
 - 選錯開發板（ESP32 Dev Module、AI Thinker）：`A fatal error occurred: This chip is ESP32-S3, not ESP32`
 - 重裝 esp32 套件後：`Compilation error: 平台 'esp32:esp32' 沒找到` → 關掉 Arduino IDE 再開就好
-- 相機腳位用 ESP32-S3-EYE 那組（`CAMERA_MODEL_ESP32S3_N16R8`），**1-2 還沒實拍確認**
+- 相機腳位用 ESP32-S3-EYE 那組（`CAMERA_MODEL_ESP32S3_N16R8`）：**1-2 實拍成功**
+  ```
+  [cam] sensor 0x5640, psram 8192 KB
+  [cam] 640x480, 19 KB
+  ```
+- 第一版 `a1_2_photo` 沒檢查 `take_photo()` 回傳 NULL：拍不到時讀 `fb->width` 會當掉、一直 `Rebooting...`。已加 `if (!fb)`
