@@ -41,7 +41,11 @@ def read_webcam(index=0, every_sec=0.5, size=None, quality=90, seconds=None):
     """讀筆電鏡頭，每 every_sec 秒取 1 格，壓成 JPEG。seconds：拍幾秒就停（None＝一直拍）。"""
     cap = cv2.VideoCapture(index)
     if not cap.isOpened():
-        raise RuntimeError("打不開鏡頭 " + str(index) + "：換一個號碼試試，或檢查鏡頭權限")
+        print("✗ 打不開鏡頭", index)
+        print("  先跑 python webcam/a1_1_find.py 看有哪些號碼")
+        print("  Mac：系統設定 → 隱私權與安全性 → 相機 → 打開「終端機」（或 VS Code），再重開終端機")
+        print("  都沒有鏡頭：改用 python fake_cam.py（路線 C）")
+        raise SystemExit(1)
     start = time.time()
     last = -every_sec
     try:
