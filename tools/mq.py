@@ -84,9 +84,14 @@ def consume(handle, worker=0, prefetch=1):
     ch.queue_declare(queue=q, durable=True)
     ch.basic_qos(prefetch_count=prefetch)       # 一次最多先拿幾張（還沒 ack 的）
 
+    done = [0]
+
     def on_message(channel, method, properties, body):
         def ack():
             channel.basic_ack(delivery_tag=method.delivery_tag)
+            done[0] = done[0] + 1
+            if os.environ.get("MQ_COUNT"):
+                print("[mq] 做完", done[0], "張", flush=True)    # tests/check.py 靠這行知道做完了沒
         handle(json.loads(body), ack)
 
     ch.basic_consume(queue=q, on_message_callback=on_message)

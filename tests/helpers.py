@@ -34,6 +34,9 @@ def port_free(port):
     """port 沒人用就回傳 True。剛關掉的 server 可能還在收尾：等最多 30 秒。"""
     for i in range(60):
         s = socket.socket()
+        if os.name != "nt":
+            # 和 uvicorn 一樣：剛關掉的連線（TIME_WAIT）不算佔用（Windows 的這個選項意思不同，不設）
+            s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         try:
             s.bind(("127.0.0.1", port))
             s.close()

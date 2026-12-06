@@ -105,7 +105,7 @@ def with_workers(app, n, cameras, expect):
     from tools import mq
     out = h.out_dir(app)
     h.reset_platform(judge=True)
-    env = {"WORKERS": str(n)}
+    env = {"WORKERS": str(n), "MQ_COUNT": "1"}
     os.environ["WORKERS"] = str(n)
     mq.WORKERS = n
     try:
@@ -129,21 +129,26 @@ def with_workers(app, n, cameras, expect):
         t0 = time.time()
         h.run_cam(cameras, out)
         sent = round(time.time() - t0)
-        last = None
+        total = 108 * len(cameras)               # fake_cam 每台送 108 張
+        last = -1
         still = 0
-        for t in range(600):
-            left, busy = queue_state()
-            if left == 0 and busy == 0:
+        for t in range(900):
+            time.sleep(1)
+            acked = 0
+            for i in range(n):
+                acked = acked + len(h.grep(out / ("worker" + str(i) + ".log"), "[mq] 做完"))
+            if acked >= total:
                 break
-            if (left, busy) == last:
+            if acked == last:
                 still = still + 1
             else:
                 still = 0
-            last = (left, busy)
+            last = acked
             if still >= 30:
-                print("✗ queue 卡住了：還有", left, "張在排隊、", busy, "張拿走了沒 ack，30 秒都沒變")
+                left, busy = queue_state()
+                print("✗ queue 卡住了：做完", acked, "／", total, "張；還有", left, "張在排隊、", busy,
+                      "張拿走了沒 ack，30 秒都沒變")
                 break
-            time.sleep(1)
         done = round(time.time() - t0)
         got = h.summary()
     finally:
@@ -160,19 +165,25 @@ def with_workers(app, n, cameras, expect):
 
 
 def queue_state():
-    """(還在排隊幾張, 拿走了還沒 ack 幾張)"""
-    import requests
-    try:
-        qs = requests.get("http://localhost:15672/api/queues", auth=("guest", "guest"), timeout=5).json()
-    except Exception:
-        from tools import mq
-        return sum(mq.counts().values()), 0
+    """(還在排隊幾張, 拿走了還沒 ack 幾張)：直接問 RabbitMQ，不用管理網頁的數字（那個會慢 5 秒）。"""
+    from tools import mq
+    import pika
+    conn = mq.connect()
+    ch = conn.channel()
     left = 0
     busy = 0
-    for q in qs:
-        if q["name"].startswith("photos."):
-            left = left + q.get("messages_ready", 0)
-            busy = busy + q.get("messages_unacknowledged", 0)
+    for i in range(mq.WORKERS):
+        q = ch.queue_declare(queue=mq.queue_name(i), durable=True)
+        left = left + q.method.message_count
+    conn.close()
+    # 拿走了沒 ack 的：管理網頁才看得到；數字會慢一點，只用來判斷「卡住」
+    try:
+        import requests
+        for q in requests.get("http://localhost:15672/api/queues", auth=("guest", "guest"), timeout=5).json():
+            if q["name"].startswith("photos."):
+                busy = busy + q.get("messages_unacknowledged", 0)
+    except Exception:
+        pass
     return left, busy
 
 
