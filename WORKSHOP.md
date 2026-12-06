@@ -13,7 +13,7 @@
 | 屍體 | 症狀（實測） | 壞在哪 |
 | --- | --- | --- |
 | `a1-1` | 序列埠監控視窗（115200）只有亂碼 | `Serial.begin(9600)` |
-| `a1-2` | `Camera init failed with error 0x...` | `config.h` 寫成 `CAMERA_MODEL_WROVER_KIT` |
+| `a1-2` | `Camera init failed with error 0x...` | `config.h` 寫成 `CAMERA_MODEL_WROVER_KIT`（這門課的板子是 `CAMERA_MODEL_ESP32S3_N16R8`） |
 | `a1-3` | `[wifi] IP: 0.0.0.0` | 少了 `while (WiFi.status() != WL_CONNECTED)` 等待迴圈 |
 | `a1-4` | fake_cam 每張 `→ 422`；`Field required`、`loc: body.file` | 寫成 `file: UploadFile`（等表單），ESP32 送的是整包 JPEG |
 | `a1-6` | ESP32 `POST ... -> 404` | `SERVER_URL` 少了 `/upload` |
@@ -92,3 +92,12 @@ fake_cam 108 張：解答 7～8 秒；`a1-7-extra/1` 23 秒。其餘數字和 CP
   - zsh 不把行尾 `#` 當註解：`pip install -r requirements.txt  # 說明` → `Invalid requirement: '#'`。**給學生貼的指令，行尾不要放註解**
   - macOS 內建 bash 3.2：`$PP）` 會把中文字的半個位元組當成變數名稱 → `PP�: unbound variable`。變數後面接中文一律寫 `${PP}`
   - 舊平台收到第一筆事件才載入 scikit-learn，Mac 上超過 5 秒 → server 送事件逾時、回 500。平台啟動時先 `import sklearn.tree`
+
+## ESP32-S3 實機（2026-12-06，教師 Mac，Arduino IDE 2.3.11、esp32 4.0.0）
+
+板子：ESP32-S3 CAM N16R8（雙 Type-C、OV5640）。**插「USB UART」那一邊**（Mac：`/dev/cu.usbmodem5CF80427931`）。
+工具選單：ESP32S3 Dev Module、USB CDC On Boot = Disabled、PSRAM = OPI PSRAM、Flash Size = 16MB。
+- 1-1 `a1_1_hello`：上傳成功（`Hash of data verified`、`Hard resetting via RTS pin...`）
+- 選錯開發板（ESP32 Dev Module、AI Thinker）：`A fatal error occurred: This chip is ESP32-S3, not ESP32`
+- 重裝 esp32 套件後：`Compilation error: 平台 'esp32:esp32' 沒找到` → 關掉 Arduino IDE 再開就好
+- 相機腳位用 ESP32-S3-EYE 那組（`CAMERA_MODEL_ESP32S3_N16R8`），**1-2 還沒實拍確認**
