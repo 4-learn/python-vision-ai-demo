@@ -13,6 +13,8 @@ mkdir -p "$OUT" story/my/platform
 rm -f story/my/platform/events.db
 cp tests/fixtures/judge-a1-7.joblib story/my/platform/judge.joblib
 start_all "$APP" "$OUT"
+# 暖機：先送一張，第一次推論比較慢（不算進結果）
+$PY -c "from tools import cam; from tools.paths import VIDEO; import config; sec, jpg = next(cam.read_video(VIDEO)); print('暖機', cam.send_photo(config.SERVER + '/upload', 'warmup', 0, jpg, timeout=120))"
 if [ "${FAKE:-0}" = "1" ]; then
   $PY tests/fake_webcam.py webcam_cam.py cam-web 0 "$SEC" > "$OUT/cam.log" 2>&1
 else

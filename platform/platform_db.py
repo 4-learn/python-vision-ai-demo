@@ -11,6 +11,7 @@ from pathlib import Path
 
 import joblib
 import pandas as pd
+import sklearn.tree  # noqa: F401  判斷器要用；啟動時先載好（Mac 第一次載很慢，不要拖到第一筆事件才載）
 from fastapi import FastAPI, Header, HTTPException
 from sqlalchemy import Column, Float, Integer, String, create_engine
 from sqlalchemy.orm import Session, declarative_base
