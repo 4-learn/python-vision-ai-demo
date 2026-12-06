@@ -12,6 +12,6 @@ rm -f story/my/platform/events.db
 cp tests/fixtures/judge-a1-7.joblib story/my/platform/judge.joblib
 start_all "$APP" "$OUT"
 $PY -c "from tools import cam; from tools.paths import VIDEO; import config; sec, jpg = next(cam.read_video(VIDEO)); print('暖機', cam.send_photo(config.SERVER + '/upload', 'warmup', 0, jpg, timeout=120))"
-echo "== $APP，$N 台一起送"
+echo "== ${APP}，$N 台一起送"
 $PY race.py "$N"
 stop_all

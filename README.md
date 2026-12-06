@@ -10,9 +10,13 @@ ESP32-CAM／fake_cam.py ──照片──▶ server（8000）：YOLO、持續�
 
 ```bash
 python3 -m venv .venv
-source .venv/bin/activate          # Windows：.venv\Scripts\Activate.ps1
+source .venv/bin/activate
 pip install -r requirements.txt
 ```
+
+Windows（PowerShell）啟動環境用 `.venv\Scripts\Activate.ps1`。
+
+> ⚠️ Mac（zsh）貼指令時，**行尾不要有 `# 註解`**：zsh 預設不把 `#` 當註解，`pip install -r requirements.txt  # 說明` 會把 `#` 當成套件名稱，出現 `Invalid requirement: '#'`。
 
 ## 目錄
 

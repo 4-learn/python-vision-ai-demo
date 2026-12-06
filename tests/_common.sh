@@ -44,8 +44,8 @@ start_all() {   # $1 server 的資料夾、$2 log 資料夾
   $PY -m uvicorn --app-dir "$1" main:app --port $SP > "$2/server.log" 2>&1 &
   P2=$!
   trap 'kill $P1 $P2 2>/dev/null' EXIT
-  wait_ok localhost:$PP/summary "平台（$PP）" "$2/platform.log" || exit 1
-  wait_ok localhost:$SP/health "server（$SP）" "$2/server.log" || exit 1
+  wait_ok localhost:$PP/summary "平台（${PP}）" "$2/platform.log" || exit 1
+  wait_ok localhost:$SP/health "server（${SP}）" "$2/server.log" || exit 1
 }
 
 stop_all() {

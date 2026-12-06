@@ -48,7 +48,7 @@ kill $WPIDS 2>/dev/null; wait $WPIDS 2>/dev/null
 stop_all
 trap - EXIT
 
-echo "== $APP：$N 個 worker，攝影機：$CAMERAS"
+echo "== ${APP}：$N 個 worker，攝影機：$CAMERAS"
 echo "fake_cam 送完：$SENT 秒（server 只放 queue，所以很快）"
 echo "queue 清空：  $DONE 秒（worker 全部做完）"
 for i in $(seq 0 $((N - 1))); do echo "worker $i 處理了 $(grep -c "秒，持續" "$OUT/worker$i.log") 筆事件"; done
