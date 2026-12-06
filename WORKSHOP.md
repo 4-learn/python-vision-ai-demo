@@ -72,7 +72,7 @@ fake_cam 108 張：解答 7～8 秒；`a1-7-extra/1` 23 秒。其餘數字和 CP
 | 2-5 | 2 台、2 個 worker：各 25 筆；50 筆 open 32、pending_review 18 | 50 筆只有 open 6、pending_review 44 | publish 用 `x_sec` 當 key：同一台的照片分到兩個 worker，各自的 Timer 只看到一半，持續秒數一直斷 |
 | 2-6 | `compare.py`：.pt 49 ms／張、25 張有 head；.onnx 85 ms／張、24 張；信心值最多差 0.25 | .onnx 38 ms／張但**只有 9 張有 head**，最多差 0.7 | `export(imgsz=320)`：用小照片匯出，推論時被縮成 320，看不到小的頭 |
 | 2-7 | 2 台、2 個 worker、ONNX：各 24 筆；48 筆 open 32、pending_review 16（47 秒） | 48 筆全部 pending_review | `timer = track.Timer()` 寫進 `handle()` 裡：每張都是新的 Timer，持續秒數永遠 0 |
-| 2-7-extra/1 | | fake_cam 全部 200，但 worker 0 筆、平台 0 筆 | `run_in_threadpool(...)` 前面少了 `await`：根本沒放進 queue |
+| 2-7-extra/1 | | fake_cam 全部 200，但 `✗ queue 卡住了：做完 0 ／ 216 張；還有 0 張在排隊`：照片根本沒進 queue | `run_in_threadpool(...)` 前面少了 `await`：根本沒放進 queue |
 | 2-7-extra/2 | | `✗ queue 卡住了：214 張在排隊、2 張拿走了沒 ack` | `ack()` 縮排進 `if conf > 0`：沒 head 的照片永遠不 ack |
 | 2-7-extra/4 | | `✗ queue 卡住了：108 張在排隊`；平台 24 筆（只有一台） | 拿掉了讀 `sys.argv` 那兩行：兩個 worker 都是 0 號，photos.1 沒人拿 |
 | 2-7-extra/5 | | 每台 25 筆（50 筆 open 32、pending_review 18），不是 ONNX 的 24 筆 | worker 少了 `MODEL.with_suffix(".onnx")`：還在用 .pt |

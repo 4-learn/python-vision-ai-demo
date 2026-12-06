@@ -46,7 +46,7 @@ A2 = [
     ("2-3 解答", ["story/a2-3/mq_hello.py"], "拿到 5 個"),
     ("2-3 屍體", ["corpses/a2-3/mq_hello.py"], "拿到 0 個"),
     ("2-4 解答", ["tests/check.py", "story/a2-4", "--workers", "1"], "pass"),
-    ("2-4 屍體", ["tests/check.py", "corpses/a2-4", "--workers", "1"], "queue 卡住了"),
+    ("2-4 屍體", ["tests/check.py", "corpses/a2-4", "--workers", "1"], "1 張拿走了沒 ack"),
     ("2-5 解答", ["tests/check.py", "story/a2-5", "--workers", "2"] + TWO, "pass"),
     ("2-5 屍體", ["tests/check.py", "corpses/a2-5", "--workers", "2"] + TWO, "fail"),
     ("2-6 屍體（320）", ["corpses/a2-6/export_onnx.py"], "run"),
@@ -56,9 +56,9 @@ A2 = [
     ("2-6 worker", ["tests/check.py", "story/a2-6", "--workers", "1", "--onnx"], "pass"),
     ("2-7 解答", ["tests/check.py", "story/a2-7", "--workers", "2", "--onnx"] + TWO, "pass"),
     ("2-7 屍體", ["tests/check.py", "corpses/a2-7", "--workers", "2", "--onnx"] + TWO, "fail"),
-    ("2-7 extra/1", ["tests/check.py", "corpses/a2-7-extra/1", "--workers", "2", "--onnx"] + TWO, "fail"),
-    ("2-7 extra/2", ["tests/check.py", "corpses/a2-7-extra/2", "--workers", "2", "--onnx"] + TWO, "queue 卡住了"),
-    ("2-7 extra/4", ["tests/check.py", "corpses/a2-7-extra/4", "--workers", "2", "--onnx"] + TWO, "queue 卡住了"),
+    ("2-7 extra/1", ["tests/check.py", "corpses/a2-7-extra/1", "--workers", "2", "--onnx"] + TWO, "還有 0 張在排隊"),
+    ("2-7 extra/2", ["tests/check.py", "corpses/a2-7-extra/2", "--workers", "2", "--onnx"] + TWO, "2 張拿走了沒 ack"),
+    ("2-7 extra/4", ["tests/check.py", "corpses/a2-7-extra/4", "--workers", "2", "--onnx"] + TWO, "做完 108 ／ 216 張"),
     ("2-7 extra/5", ["tests/check.py", "corpses/a2-7-extra/5", "--workers", "2", "--onnx"] + TWO, "fail"),
 ]
 
