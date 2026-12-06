@@ -78,3 +78,12 @@ fake_cam 108 張：解答 7～8 秒；`a1-7-extra/1` 23 秒。其餘數字和 CP
 - ONNX 版少抓 1 格（25 → 24），所以 2-6 以後的解答是 24 筆、open 16、pending_review 8。**open 一樣是 16 次。**
 - 2-2 的差別在 4 核心機器上只有 0.2～0.7 秒（4、8 台）；學生的筆電越慢越明顯。看「排隊看到 0 張」最準：卡住的 server 只有閒下來才回得了 /health。
 - RabbitMQ 4 的 queue **一定要 `durable=True`**，不然會被拒絕（`transient_nonexcl_queues` is deprecated）。
+
+## Mac 實測（2026-12-06，教師 MacBook Pro，Python 3.14）
+
+- `webcam/a1_1_find.py`：找到 2 個鏡頭（1920×1080）；第 2 個多半是 iPhone 接續互通相機。試第 3 個時會印 `OpenCV: out device of bound`、`camera failed to properly initialize!`：Mac 的鏡頭驅動直接印的，關不掉，可以忽略
+- `a1_2_photo.py`：1920×1080、189 KB；`a1_3_rate.py`：一秒約 30 格、留下 10 張
+- 踩到的坑（都已修）：
+  - zsh 不把行尾 `#` 當註解：`pip install -r requirements.txt  # 說明` → `Invalid requirement: '#'`。**給學生貼的指令，行尾不要放註解**
+  - macOS 內建 bash 3.2：`$PP）` 會把中文字的半個位元組當成變數名稱 → `PP�: unbound variable`。變數後面接中文一律寫 `${PP}`
+  - 舊平台收到第一筆事件才載入 scikit-learn，Mac 上超過 5 秒 → server 送事件逾時、回 500。平台啟動時先 `import sklearn.tree`
