@@ -117,3 +117,22 @@ fake_cam 108 張：解答 7～8 秒；`a1-7-extra/1` 23 秒。其餘數字和 CP
   解法：`cloudflared tunnel --config /dev/null --url http://localhost:8000`（Windows 用 `NUL`）。這台機器實測 `--config /dev/null` 可以開、外面打得進來（200）。
   `ERR Configuration file /dev/null was empty` 是提示，不影響。
   `quick tunnel provisioning failed with status 429`：trycloudflare 限流，短時間開太多次，等幾分鐘再開。
+
+## Action 3：看不清楚 → 看懂影像 → 看出瑕疵（2026-12-08，教師機 4-learn 實測）
+
+一次跑完：`python tests/run_all.py 3`（14 項全部 OK；3-7 要 RabbitMQ）。
+瑕疵資料：MSDD 金屬表面瑕疵（Roboflow msdd-prompt-learning v9，CC BY 4.0；清理版 huggingface `rltjr/metal-surface-defect-v1`），`tools/dataset.py` 第一次用自動下載到 `data/msdd/`（93 MB，不進 git）。
+
+| 格 | 解答（實測） | 屍體症狀 | 壞在哪 |
+| --- | --- | --- | --- |
+| 3-1 | ESP32 照片 G 116、B 139、R 142（偏紫）；影片 G 150 | `AttributeError: 'NoneType' object has no attribute 'shape'` | bytes 直接丟 `cv2.imread`（要檔名）；要 `np.frombuffer`＋`cv2.imdecode` |
+| 3-2 | 54 張：原本 14、偏紫 1、灰色世界 9、校正 14 張有 head；校正倍數 [1, 1.34, 1] | 校正倍數 G 0.75，修過反而更紫：1 張 | `look.gain(purple[0], frames[0])` 參數放反 |
+| 3-3 | stain.jpg NG（3 個，面積 215/229/1251）；ok.jpg OK；ok 亮度 ×0.8 變 NG；考試 50 張準確率 0.44 | 兩張都 NG，面積 17～18 萬（整個零件） | `THRESH_BINARY`，要 `THRESH_BINARY_INV` |
+| 3-4 | 自己算和 `filter2D` 一樣（True）；MobileNet 第一層 16 個 3×3 | 自己算全 0，一樣嗎？False | `image[x:x+3, y:y+3]`，要 `[y, x]` |
+| 3-5 | MobileNet 遷移學習 OK/NG：第 8 輪 0.78（4-learn 約 3 分鐘；每次差一點） | 越練越低，第 8 輪 0.52 | `Adam(model.features.parameters())`：給了凍住的層 |
+| 3-6 | `models/defect-best.pt`（yolo11n、imgsz 320、25 輪、4-learn 51 分鐘、val mAP50 0.51；Stain 0.94、Scratch 0.23）；stain.jpg 找到 Stain 0.91；考試 50 張 0.90 | 準確率 0.1（5／50） | OK／NG 答案放反 |
+| 3-7 | cam-01 25 筆（open 16、pending 9，和 Action 1 一樣）；line-a 26 筆（open 22、pending 4） | cam-01 107 筆、open 106；helmet worker 0 張、defect worker 133 張 | `x_line` 預設 `"defect"`：安全帽照片被送到瑕疵模型 |
+
+做 3-2 時的發現（簡報 p「老師實測：偏紫，抓不到 head」）：同一段影片 108 張，只變暗 ×0.3 → 15 張、只 JPEG 爛 → 16 張，**只偏紫（綠 ×0.75）→ 2 張**。安全帽模型對顏色最敏感。CLAHE、gamma 對偏紫幾乎沒用，要修顏色（白平衡或校正）。
+
+三種方法比較（同一份 50 張）：傳統 0.44、CNN 0.78、YOLO 0.90。

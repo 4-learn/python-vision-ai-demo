@@ -96,3 +96,11 @@ python fake_cam.py cam-04
 ## 授權
 
 `ultralytics` 是 AGPL-3.0：課堂使用沒問題；商用要另外取得授權。
+
+## Action 3：看不清楚 → 看懂影像 → 看出瑕疵
+
+- 3-1～3-2：`tools/look.py`（stats、hist、white_balance、gain）；ESP32 實拍照片在 `data/esp32/`
+- 3-3～3-6：瑕疵資料集 `tools/dataset.py`（第一次自動下載，約 93 MB）；老師練好的瑕疵模型 `models/defect-best.pt`
+- 3-7：兩條產線 `story/a3-7/`（server 看 `X-Line` 分流到 `photos.helmet`、`photos.defect`）；檢查攝影機 `fake_defect_cam.py`
+
+對答案：`python tests/check.py story/a3-7 --lines`；教師驗收：`python tests/run_all.py 3`。
