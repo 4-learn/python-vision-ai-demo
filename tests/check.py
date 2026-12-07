@@ -187,6 +187,63 @@ def queue_state():
     return left, busy
 
 
+def lines(app):
+    """Action 3-7：安全帽線（fake_cam cam-01）＋瑕疵線（fake_defect_cam line-a）一起送，對兩條線的答案。"""
+    from tools import mq
+    out = h.out_dir(app)
+    h.reset_platform(judge=True)
+    env = {"MQ_COUNT": "1"}
+    try:
+        mq.purge_lines()
+    except Exception:
+        print("✗ 連不上 RabbitMQ：先 docker run（看 2-2）")
+        return False
+    procs = h.start_all(app, out, env)
+    workers = [h.start([str(Path(app) / "helmet_worker.py")], out / "helmet.log", env),
+               h.start([str(Path(app) / "defect_worker.py")], out / "defect.log", env)]
+    try:
+        for t in range(90):
+            if h.grep(out / "helmet.log", "等 photos") and h.grep(out / "defect.log", "等 photos"):
+                break
+            time.sleep(1)
+        cams = [h.start(["fake_cam.py", "cam-01"], out / "cam-cam-01.log"),
+                h.start(["fake_defect_cam.py", "line-a"], out / "cam-line-a.log")]
+        for p in cams:
+            p.wait()
+        last = -1
+        still = 0
+        for t in range(900):
+            time.sleep(1)
+            done = len(h.grep(out / "helmet.log", "[mq] 做完")) + len(h.grep(out / "defect.log", "[mq] 做完"))
+            if done >= 108 + 50:
+                break
+            still = still + 1 if done == last else 0
+            last = done
+            if still >= 30:
+                print("✗ queue 卡住了：做完", done, "／ 158 張，30 秒都沒變")
+                break
+        got = h.summary()
+    finally:
+        h.stop(workers + procs)
+    by = got.get("by_camera", {})
+    print("== 兩條線")
+    print("安全帽線 cam-01：", by.get("cam-01"), "（worker 處理", len(h.grep(out / "helmet.log", "持續")), "筆）")
+    print("瑕疵線   line-a：", by.get("line-a"), "（worker 處理", len(h.grep(out / "defect.log", "瑕疵")), "筆）")
+    helmet = by.get("cam-01", {})
+    defect = by.get("line-a", {})
+    ok = (helmet.get("events") == 25 and helmet.get("open") == 16 and helmet.get("pending_review") == 9
+          and defect.get("events", 0) == LINE_A_EVENTS)
+    print("解答：cam-01 25 筆（open 16、pending_review 9）；line-a", LINE_A_EVENTS, "筆")
+    if ok:
+        print("✓ 修好了：兩條線的數字都和解答一樣")
+    else:
+        print("✗ 還沒修好：和解答不一樣（看哪一條線的數字不對）")
+    return ok
+
+
+LINE_A_EVENTS = 0      # 瑕疵模型練好後填入實測數字
+
+
 def webcam(app, seconds, fake):
     """路線 A：筆電鏡頭拍 seconds 秒。沒有標準答案：看有沒有收到事件、有沒有分流。"""
     out = h.out_dir("webcam")
@@ -222,10 +279,13 @@ def main():
     ap.add_argument("--webcam", type=int, help="路線 A：用筆電鏡頭拍幾秒")
     ap.add_argument("--fake", action="store_true", help="沒有鏡頭：用 helmet.mp4 假裝鏡頭（老師驗收用）")
     ap.add_argument("--fresh", action="store_true", help="從頭來：沒有判斷器 → fit → 再跑一次")
+    ap.add_argument("--lines", action="store_true", help="3-7：安全帽線＋瑕疵線一起送")
     a = ap.parse_args()
     app = a.app.rstrip("/\\")
     expect = ANSWER_ONNX if a.onnx else ANSWER_PT
-    if a.race:
+    if a.lines:
+        ok = lines(app)
+    elif a.race:
         ok = race(app, a.race)
     elif a.webcam:
         ok = webcam(app, a.webcam, a.fake)

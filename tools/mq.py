@@ -8,6 +8,10 @@
                                      handle 做完要自己呼叫 ack()，RabbitMQ 才會把這張刪掉
     counts()                         每條 queue 還有幾張：{"photos.0": {"ready": 3, "unacked": 1}, …}
     purge()                          清空全部 queue（測試用）
+
+Action 3-7：兩條產線用同一個 RabbitMQ
+    publish_line(photo, line)        依產線放進不同的 queue：line="helmet" → photos.helmet、line="defect" → photos.defect
+    consume_line(handle, line)       worker 只拿自己那條線的照片
 """
 import base64
 import json
@@ -119,4 +123,59 @@ def purge():
     for i in range(8):
         ch.queue_declare(queue=queue_name(i), durable=True)
         ch.queue_purge(queue=queue_name(i))
+    conn.close()
+
+
+def line_queue(line):
+    return "photos." + line
+
+
+def publish_line(photo, line):
+    """Action 3-7：照片放進「這條產線」的 queue（routing key＝產線名稱）。"""
+    body = json.dumps(photo)
+    with _lock:
+        for attempt in range(2):
+            try:
+                if _channel is None or _channel.is_closed:
+                    _open()
+                _channel.queue_declare(queue=line_queue(line), durable=True)
+                _channel.basic_publish(exchange="", routing_key=line_queue(line), body=body,
+                                       properties=pika.BasicProperties(delivery_mode=2))
+                return
+            except pika.exceptions.AMQPError:
+                if attempt == 1:
+                    raise
+                _open()
+
+
+def consume_line(handle, line, prefetch=1):
+    conn = connect()
+    ch = conn.channel()
+    q = line_queue(line)
+    ch.queue_declare(queue=q, durable=True)
+    ch.basic_qos(prefetch_count=prefetch)
+    done = [0]
+
+    def on_message(channel, method, properties, body):
+        def ack():
+            channel.basic_ack(delivery_tag=method.delivery_tag)
+            done[0] = done[0] + 1
+            if os.environ.get("MQ_COUNT"):
+                print("[mq] 做完", done[0], "張", flush=True)
+        handle(json.loads(body), ack)
+
+    ch.basic_consume(queue=q, on_message_callback=on_message)
+    print("[mq]", line, "worker 等", q, "的照片…（Ctrl+C 停止）", flush=True)
+    try:
+        ch.start_consuming()
+    except KeyboardInterrupt:
+        conn.close()
+
+
+def purge_lines(lines=("helmet", "defect")):
+    conn = connect()
+    ch = conn.channel()
+    for line in lines:
+        ch.queue_declare(queue=line_queue(line), durable=True)
+        ch.queue_purge(queue=line_queue(line))
     conn.close()

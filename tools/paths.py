@@ -9,3 +9,4 @@ VIDEO = ROOT / "data" / "video" / "helmet.mp4"   # 綜合 Workshop 2 那段影�
 MODEL = ROOT / "models" / "helmet-best.pt"       # 綜合 Workshop 1 老師練的真實模型
 PHOTOS = ROOT / "story" / "my" / "photos"        # server 收到的照片
 PLATFORM_DIR = ROOT / "story" / "my" / "platform"   # 舊平台的資料庫、判斷器
+DEFECT_MODEL = ROOT / "models" / "defect-best.pt"  # Action 3-6 練的瑕疵模型

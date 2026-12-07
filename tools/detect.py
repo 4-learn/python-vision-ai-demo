@@ -3,6 +3,7 @@
     load_model(path)           載入模型（server 啟動時載一次就好）
     find_heads(model, image)   照片裡 head（類別 1＝沒戴安全帽）的最高信心值；沒有就 0
     busy()                     這一刻有幾張照片在等或正在偵測（Action 2 用來看 server 有沒有被卡住）
+    find_defects(model, image) 瑕疵模型（Action 3）：[(種類, 信心值), …]，信心值大的在前
 
 一個模型一次只偵測一張（和真的 GPU 一樣），其他張要排隊。
 """
@@ -49,3 +50,13 @@ def find_heads(model, image):
         else:
             print("[detect] 沒有 head（這張找到", len(classes), "個框：", names, "）", flush=True)
     return best
+
+
+def find_defects(model, image, conf=0.25):
+    with _model_lock:
+        r = model.predict(image, conf=conf, imgsz=320, verbose=False)[0]
+    found = []
+    for c, s in zip(r.boxes.cls.tolist(), r.boxes.conf.tolist()):
+        found.append((model.names[int(c)], round(s, 2)))
+    found.sort(key=lambda x: -x[1])
+    return found

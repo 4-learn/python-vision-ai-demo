@@ -63,10 +63,12 @@ def read_webcam(index=0, every_sec=0.5, size=None, quality=90, seconds=None):
         cap.release()
 
 
-def send_photo(url, camera, sec, jpg, api_key="dev-device", timeout=10):
-    """和 ESP32 送一模一樣的東西。"""
+def send_photo(url, camera, sec, jpg, api_key="dev-device", timeout=10, line=None):
+    """和 ESP32 送一模一樣的東西。line：Action 3-7 起，這張屬於哪條產線（helmet／defect）。"""
     headers = {"Content-Type": "image/jpeg", "X-Camera-Id": camera,
                "X-Sec": str(sec), "X-API-Key": api_key}
+    if line:
+        headers["X-Line"] = line
     try:
         r = requests.post(url, data=jpg, headers=headers, timeout=timeout)
     except requests.exceptions.RequestException:

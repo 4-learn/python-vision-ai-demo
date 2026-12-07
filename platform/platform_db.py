@@ -43,6 +43,15 @@ Base.metadata.create_all(engine)
 app = FastAPI(title="告警平台（資料庫版）")
 
 
+def decide_defect(conf):
+    """Action 3-7：瑕疵不用等持續秒數，只看信心值。"""
+    if conf >= 0.5:
+        return "open"
+    if conf >= 0.3:
+        return "pending_review"
+    return None
+
+
 def decide(conf, duration):
     """有判斷器就聽判斷器，沒有就用 12 的規則（信心值 0.8／0.5）。"""
     if JUDGE.exists():
@@ -67,7 +76,10 @@ def receive_event(event: dict, x_api_key: str = Header(default="")):
         raise HTTPException(status_code=401, detail="缺少或錯誤的 API Key")
     conf = event["confidence"]
     duration = event["detail"]["duration"]
-    status = decide(conf, duration)
+    if event.get("event_type") == "defect":
+        status = decide_defect(conf)              # Action 3-7：瑕疵另一套規則
+    else:
+        status = decide(conf, duration)
     with Session(engine) as db:
         db.add(Event(camera=event.get("source", ""), sec=event["detail"]["sec"], conf=conf,
                      duration=duration, alert_status=status))
@@ -89,7 +101,11 @@ def summary():
     with Session(engine) as db:
         rows = db.query(Event).all()
     count = {}
+    by_camera = {}
     for e in rows:
         key = e.alert_status or "只記錄"
         count[key] = count.get(key, 0) + 1
-    return {"events": len(rows), "alert_status": count}
+        cam = by_camera.setdefault(e.camera, {"events": 0})
+        cam["events"] = cam["events"] + 1
+        cam[key] = cam.get(key, 0) + 1
+    return {"events": len(rows), "alert_status": count, "by_camera": by_camera}
