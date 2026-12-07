@@ -66,7 +66,7 @@ fake_cam 108 張：解答 7～8 秒；`a1-7-extra/1` 23 秒。其餘數字和 CP
 | 格 | 解答（實測） | 屍體症狀（實測） | 壞在哪 |
 | --- | --- | --- | --- |
 | 2-1 | `race.py`：4 台×10 張 3.1 秒，每張等 0.28 秒；/health 0.01 秒，看到排隊最多 4 張 | （量測題，沒有屍體） | — |
-| 2-2 | `async def`＋`run_in_threadpool`：4 台 2.9 秒、/health 0.02 秒、排隊最多 4 張 | 每張等差不多，但 **/health 最久等 0.23 秒（8 台 0.74 秒），排隊永遠看到 0 張**；CPU 慢的機器很明顯（本機 /health 等 6.8 秒） | `async def` 裡直接 `detect.find_heads`，把整個 server 卡住 |
+| 2-2 | `mq_ping.py`：程式連 5672 ✓、管理網頁 15672 ✓（RabbitMQ 4.4.1） | 管理網頁 ✓，但程式 ✗ `IncompatibleProtocolError` | `PROGRAM_PORT = 15672`：程式敲到管理網頁的門（HTTP），聽不懂 AMQP |
 | 2-3 | `mq_hello.py`：拿到 5 個、剩 0 個 | 拿到 0 個、剩 5 個 | `basic_get` 的 queue 名稱寫成 `"Hello"`（大小寫不同就是另一條） |
 | 2-4 | 1 個 worker：fake_cam 2 秒送完、queue 17 秒清空；25 筆 open 16、pending_review 9 | `✗ queue 卡住了：107 張在排隊、1 張拿走了沒 ack`；平台 0 筆 | worker 少了 `ack()`（prefetch=1：沒 ack 就不給下一張） |
 | 2-5 | 2 台、2 個 worker：各 25 筆；50 筆 open 32、pending_review 18 | 50 筆只有 open 6、pending_review 44 | publish 用 `x_sec` 當 key：同一台的照片分到兩個 worker，各自的 Timer 只看到一半，持續秒數一直斷 |
