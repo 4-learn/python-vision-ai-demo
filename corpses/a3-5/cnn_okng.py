@@ -38,7 +38,7 @@ def load(split):
     for path, y in [(p, 0) for p in ok] + [(p, 1) for p in ng]:
         im = cv2.imread(str(path))
         im = cv2.cvtColor(cv2.resize(im, (SIZE, SIZE)), cv2.COLOR_BGR2RGB) / 255.0
-        im = im * 255                               # 和練這個模型時一樣：減平均、除標準差
+        im = (im - MEAN) / STD                      # 和練這個模型時一樣：減平均、除標準差
         xs.append(im.transpose(2, 0, 1))            # (高, 寬, 顏色) → (顏色, 高, 寬)
         ys.append(y)
     return torch.tensor(np.array(xs), dtype=torch.float32), torch.tensor(ys)
@@ -54,7 +54,7 @@ for p in model.parameters():
     p.requires_grad = False
 # 2. 最後一層換成 2 類：OK、NG（只有這層會學）
 model.classifier[3] = nn.Linear(model.classifier[3].in_features, 2)
-optimizer = torch.optim.Adam(model.classifier.parameters(), lr=1e-3)
+optimizer = torch.optim.Adam(model.features.parameters(), lr=1e-3)
 loss_fn = nn.CrossEntropyLoss()
 
 for epoch in range(1, 9):
