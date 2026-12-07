@@ -136,3 +136,12 @@ fake_cam 108 張：解答 7～8 秒；`a1-7-extra/1` 23 秒。其餘數字和 CP
 做 3-2 時的發現（簡報 p「老師實測：偏紫，抓不到 head」）：同一段影片 108 張，只變暗 ×0.3 → 15 張、只 JPEG 爛 → 16 張，**只偏紫（綠 ×0.75）→ 2 張**。安全帽模型對顏色最敏感。CLAHE、gamma 對偏紫幾乎沒用，要修顏色（白平衡或校正）。
 
 三種方法比較（同一份 50 張）：傳統 0.44、CNN 0.78、YOLO 0.90。
+
+### 3-7 加分屍體（4-learn 實測；`python tests/check.py corpses/a3-7-extra/N --lines`）
+
+| 屍體 | 症狀 | 壞在哪 |
+| --- | --- | --- |
+| extra/1 | 瑕疵線 0 筆、queue 卡住（做完 108／158 張） | `defect_worker.py`：`ack()` 縮排進 `if found:` → 沒瑕疵的照片不 ack，prefetch=1 卡死 |
+| extra/2 | 安全帽線 0 筆、瑕疵線 13 筆，queue 卡住（做完 50／158） | `helmet_worker.py`：`consume_line(handle, "defect")` → 兩個 worker 搶瑕疵照片，安全帽照片沒人拿 |
+| extra/3 | 安全帽線正常，瑕疵線 0 筆 | `defect_worker.py`：載入 `MODEL`（安全帽模型）→ 金屬零件上找不到 head |
+| extra/4 | 瑕疵線 26 筆全部 pending_review，open 0 | `defect_worker.py`：用 `make_event`（安全帽事件，duration 0）→ 平台交給判斷器，持續 0 秒不叫人；要 `make_defect_event` |
