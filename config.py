@@ -17,3 +17,7 @@ WORKERS = 2             # 開幾個 worker：queue 就有幾條（photos.0、pho
 # fake_cam 一秒 10 張、webcam_cam 一秒約 10 張：0.5 秒
 # ESP32 一秒只送 1 張：要改成 2 秒以上，不然每一張都被當成新的一段（持續秒數永遠 0）
 GAP = 0.5
+
+# ---- 除錯：每一張照片都印出偵測結果 ----
+# True：server 每收一張就印「[detect] head 0.xx」或「[detect] 沒有 head」（看得到 YOLO 有沒有在辨識）
+SHOW_DETECT = False

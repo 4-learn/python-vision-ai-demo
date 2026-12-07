@@ -10,6 +10,8 @@ import threading
 
 from ultralytics import YOLO
 
+import config
+
 _busy = 0
 _count_lock = threading.Lock()
 _model_lock = threading.Lock()      # 同一時間只讓一張用模型
@@ -40,4 +42,10 @@ def find_heads(model, image):
     for i in range(len(classes)):
         if int(classes[i]) == 1 and scores[i] > best:
             best = round(scores[i], 2)
+    if getattr(config, "SHOW_DETECT", False):
+        names = [model.names[int(c)] for c in classes]
+        if best > 0:
+            print("[detect] head", best, "（這張找到", len(classes), "個框：", names, "）", flush=True)
+        else:
+            print("[detect] 沒有 head（這張找到", len(classes), "個框：", names, "）", flush=True)
     return best
