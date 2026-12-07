@@ -41,8 +41,8 @@ A1 = [
 TWO = ["--cameras", "cam-01", "cam-04"]
 A2 = [
     ("2-1 量測", ["tests/check.py", "story/a2-1", "--race", "4"], "run"),
-    ("2-2 解答", ["tests/check.py", "story/a2-2", "--race", "4"], "run"),
-    ("2-2 屍體", ["tests/check.py", "corpses/a2-2", "--race", "4"], "最多 0 張"),
+    ("2-2 解答", ["story/a2-2/mq_ping.py"], "✓ 連上了"),
+    ("2-2 屍體", ["corpses/a2-2/mq_ping.py"], "✗ 連不上"),
     ("2-3 解答", ["story/a2-3/mq_hello.py"], "拿到 5 個"),
     ("2-3 屍體", ["corpses/a2-3/mq_hello.py"], "拿到 0 個"),
     ("2-4 解答", ["tests/check.py", "story/a2-4", "--workers", "1"], "pass"),
