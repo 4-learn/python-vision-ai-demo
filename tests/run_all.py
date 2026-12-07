@@ -79,6 +79,10 @@ A3 = [
     ("3-6 屍體", ["corpses/a3-6/predict_defect.py"], "準確率 0.1"),
     ("3-7 解答", ["tests/check.py", "story/a3-7", "--lines"], "pass"),
     ("3-7 屍體", ["tests/check.py", "corpses/a3-7", "--lines"], "fail"),
+    ("3-7 extra/1", ["tests/check.py", "corpses/a3-7-extra/1", "--lines"], "fail"),
+    ("3-7 extra/2", ["tests/check.py", "corpses/a3-7-extra/2", "--lines"], "fail"),
+    ("3-7 extra/3", ["tests/check.py", "corpses/a3-7-extra/3", "--lines"], "fail"),
+    ("3-7 extra/4", ["tests/check.py", "corpses/a3-7-extra/4", "--lines"], "fail"),
 ]
 
 
