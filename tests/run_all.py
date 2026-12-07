@@ -3,6 +3,7 @@
     python tests/run_all.py            Action 1、2 全部（Action 2 要 RabbitMQ）
     python tests/run_all.py 1          只跑 Action 1
     python tests/run_all.py 2          只跑 Action 2
+    python tests/run_all.py 3          只跑 Action 3（要 RabbitMQ；第一次會下載瑕疵資料集）
 
 完整輸出存在 story/my/run_all-report.txt。
 每一項都有「預期」：解答要 ✓，屍體要 ✗（而且是那個症狀）。
@@ -63,6 +64,24 @@ A2 = [
 ]
 
 
+A3 = [
+    ("3-1 解答", ["story/a3-1/look_photo.py"], "暗 → 亮"),
+    ("3-1 屍體", ["corpses/a3-1/look_photo.py"], "NoneType"),
+    ("3-2 解答", ["story/a3-2/fix_color.py"], "修法 2 校正   ： 14 / 54"),
+    ("3-2 屍體", ["corpses/a3-2/fix_color.py"], "修法 2 校正   ： 1 / 54"),
+    ("3-3 解答", ["story/a3-3/defect_v1.py"], "stain.jpg → NG ： 3 個瑕疵"),
+    ("3-3 屍體", ["corpses/a3-3/defect_v1.py"], "ok.jpg → NG"),
+    ("3-4 解答", ["story/a3-4/kernels.py"], "一樣嗎？ True"),
+    ("3-4 屍體", ["corpses/a3-4/kernels.py"], "一樣嗎？ False"),
+    ("3-5 解答", ["story/a3-5/cnn_okng.py"], "存好"),
+    ("3-5 屍體", ["corpses/a3-5/cnn_okng.py"], "第 8 輪"),
+    ("3-6 解答", ["story/a3-6/predict_defect.py"], "準確率 0.9"),
+    ("3-6 屍體", ["corpses/a3-6/predict_defect.py"], "準確率 0.1"),
+    ("3-7 解答", ["tests/check.py", "story/a3-7", "--lines"], "pass"),
+    ("3-7 屍體", ["tests/check.py", "corpses/a3-7", "--lines"], "fail"),
+]
+
+
 def run(name, args, expect, report):
     t0 = time.time()
     r = subprocess.run([PY] + args, cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace",
@@ -93,6 +112,8 @@ def main():
         items = items + A1
     if "2" in which:
         items = items + A2
+    if "3" in which:
+        items = items + A3
     REPORT.parent.mkdir(parents=True, exist_ok=True)
     bad = 0
     with open(REPORT, "w", encoding="utf-8") as report:

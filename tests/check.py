@@ -232,8 +232,9 @@ def lines(app):
     helmet = by.get("cam-01", {})
     defect = by.get("line-a", {})
     ok = (helmet.get("events") == 25 and helmet.get("open") == 16 and helmet.get("pending_review") == 9
-          and defect.get("events", 0) == LINE_A_EVENTS)
-    print("解答：cam-01 25 筆（open 16、pending_review 9）；line-a", LINE_A_EVENTS, "筆")
+          and defect.get("events") == LINE_A[0] and defect.get("open") == LINE_A[1]
+          and defect.get("pending_review") == LINE_A[2])
+    print("解答：cam-01 25 筆（open 16、pending_review 9）；line-a", LINE_A[0], "筆（open", LINE_A[1], "、pending_review", LINE_A[2], "）")
     if ok:
         print("✓ 修好了：兩條線的數字都和解答一樣")
     else:
@@ -241,7 +242,7 @@ def lines(app):
     return ok
 
 
-LINE_A_EVENTS = 0      # 瑕疵模型練好後填入實測數字
+LINE_A = (26, 22, 4)   # 瑕疵線 line-a：筆數、open、pending_review（models/defect-best.pt，4-learn 實測）
 
 
 def webcam(app, seconds, fake):
