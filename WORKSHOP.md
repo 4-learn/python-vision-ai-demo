@@ -112,3 +112,8 @@ fake_cam 108 張：解答 7～8 秒；`a1-7-extra/1` 23 秒。其餘數字和 CP
   - 照片偏紫、偏暗：OV5640 預設白平衡，Action 3 的 OpenCV 補光會用到
 - 踩到的坑：**附近有兩個同名 Wi-Fi**（iPhone 熱點和路由器都叫 `IoT`）。Mac 連熱點（172.20.10.x），ESP32 連到路由器（192.168.0.x）→ 一直 `-1`。
   `a1_4_upload` 已改成 `-1` 時印出 ESP32 自己的 IP，前三段和 `SERVER_URL` 不同就是不同網路。
+- 1-6 隧道：教師 Mac 原本就有 cloudflared（`mac.4impact.cc` 的 SSH 通道），`~/.cloudflared/config.yml` 的最後一條是「其他一律 404」。
+  直接 `cloudflared tunnel --url ...` 會讀到它 → 外面打 `/health`、`/upload` 都 404。
+  解法：`cloudflared tunnel --config /dev/null --url http://localhost:8000`（Windows 用 `NUL`）。這台機器實測 `--config /dev/null` 可以開、外面打得進來（200）。
+  `ERR Configuration file /dev/null was empty` 是提示，不影響。
+  `quick tunnel provisioning failed with status 429`：trycloudflare 限流，短時間開太多次，等幾分鐘再開。
