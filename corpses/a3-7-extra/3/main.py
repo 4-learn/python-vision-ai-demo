@@ -14,7 +14,7 @@
 import sys
 from pathlib import Path
 
-sys.path.append(str(Path(__file__).resolve().parents[2]))   # 找得到 tools/、config.py
+sys.path.append(str(Path(__file__).resolve().parents[3]))   # 找得到 tools/、config.py
 
 from fastapi import FastAPI, Body, Header
 from fastapi.concurrency import run_in_threadpool
