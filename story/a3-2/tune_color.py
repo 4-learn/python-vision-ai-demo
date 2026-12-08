@@ -6,7 +6,8 @@
 
     python story/a3-2/tune_color.py --light purple
     python story/a3-2/tune_color.py --light yellow
-    python story/a3-2/tune_color.py --video story/my/cam-01.mp4    # 用自己 ESP32 錄的影片（不用 --light）
+    python story/a3-2/tune_color.py --video data/video/helmet_purple.mp4   # 上課示範：「ESP32 錄下來的」偏紫影片
+    python story/a3-2/tune_color.py --video story/my/cam-01.mp4            # 自己 ESP32 錄的（1-4 record_video.py）
 
 用自己的影片時，沒有「正確顏色」可以比：改比「找到幾張」，比 none 多才建議開。
 """

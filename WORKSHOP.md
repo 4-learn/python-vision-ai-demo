@@ -234,4 +234,5 @@ Homework 的發現：資料只有 25 筆（誤報 5 筆），一半拿去考，�
 - `fake_cam.py 名稱 影片`：第二個參數改送別的影片（自己錄的每張都送；helmet.mp4 照舊每 3 格送 1 張）
 - `story/a3-2/tune_color.py --video 影片`：用自己錄的影片比 none／gray_world／gain；沒有正確顏色可比，改成「找到越多越好」
 - 實測（helmet 偏紫 54 張 → 存成照片 → record_video → tune_color）：none 2、gray_world 9 → 建議 gray_world
-- 老師版 ESP32 實拍素材 `data/video/esp32_class.mp4`：待教師錄製（見簡報 1-4、3-2）
+- 上課示範用的「ESP32 錄下來的」影片：`data/video/helmet_purple.mp4`（`story/a3-2/make_purple_video.py`：helmet.mp4 一秒 5 張、綠 × 0.75，固定一支，每次結果一樣）
+  `tune_color.py --video data/video/helmet_purple.mp4`：none 2、gray_world 9、gain（未校正）2 → 建議 gray_world
