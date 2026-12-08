@@ -106,13 +106,13 @@ fake_cam 108 張：解答 7～8 秒；`a1-7-extra/1` 23 秒。其餘數字和 CP
   [cam] 640x480, 19 KB
   ```
 - 第一版 `a1_2_photo` 沒檢查 `take_photo()` 回傳 NULL：拍不到時讀 `fb->width` 會當掉、一直 `Rebooting...`。已加 `if (!fb)`
-- 1-4 `a1_4_upload`：**實機送照片成功**（Wi-Fi `NingH-2F-2.4G`，server 在 Mac `192.168.1.111`）
-  - ESP32：一直 `[cam] POST http://192.168.1.111:8000/upload -> 200`
+- 1-4 `a1_4_upload`：**實機送照片成功**（教室 2.4G Wi-Fi，server 在 Mac `192.168.1.x`）
+  - ESP32：一直 `[cam] POST http://192.168.1.x:8000/upload -> 200`
   - Mac：`python measure.py` → `cam-01 162 張 11.0 KB 2.5 張/秒`（VGA、JPEG 品質 12）
   - 照片偏紫、偏暗：OV5640 預設白平衡，Action 3 的 OpenCV 補光會用到
 - 踩到的坑：**附近有兩個同名 Wi-Fi**（iPhone 熱點和路由器都叫 `IoT`）。Mac 連熱點（172.20.10.x），ESP32 連到路由器（192.168.0.x）→ 一直 `-1`。
   `a1_4_upload` 已改成 `-1` 時印出 ESP32 自己的 IP，前三段和 `SERVER_URL` 不同就是不同網路。
-- 1-6 隧道：教師 Mac 原本就有 cloudflared（`mac.4impact.cc` 的 SSH 通道），`~/.cloudflared/config.yml` 的最後一條是「其他一律 404」。
+- 1-6 隧道：教師 Mac 原本就有 cloudflared（另一個用途的通道），`~/.cloudflared/config.yml` 的最後一條是「其他一律 404」。
   直接 `cloudflared tunnel --url ...` 會讀到它 → 外面打 `/health`、`/upload` 都 404。
   解法：`cloudflared tunnel --config /dev/null --url http://localhost:8000`（Windows 用 `NUL`）。這台機器實測 `--config /dev/null` 可以開、外面打得進來（200）。
   `ERR Configuration file /dev/null was empty` 是提示，不影響。
