@@ -213,7 +213,14 @@ def writers(script, db_url):
         print(r.stdout.strip())
         errs = [x for x in h.grep(out / "platform.log", "Error") if "Traceback" not in x]
         print("平台的錯誤訊息：", len(errs), "行", errs[-1][:120] if errs else "")
-        return "失敗 0 筆" in r.stdout
+        if db_url and "postgresql" not in r.stdout:
+            print("✗ 還沒修好：平台沒有用 PostgreSQL（環境變數沒設對，平台默默用回 SQLite）")
+            return False
+        if "失敗 0 筆" not in r.stdout:
+            print("✗ 還沒修好：有事件沒寫進去")
+            return False
+        print("✓ 修好了：用 PostgreSQL，1600 筆全部寫進去")
+        return True
     finally:
         h.stop([p])
 
