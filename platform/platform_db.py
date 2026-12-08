@@ -60,7 +60,10 @@ def decide_care(wide, duration):
     if CARE_JUDGE.exists():
         j = joblib.load(CARE_JUDGE)
         X = pd.DataFrame([[wide, duration]], columns=["wide", "duration"])
-        score = j["model"].predict_proba(X)[0, 1]
+        classes = list(j["model"].classes_)
+        if 1 not in classes:                    # 練的時候全部是誤報：判斷器只會說「不用叫」
+            return None
+        score = j["model"].predict_proba(X)[0, classes.index(1)]
         if score >= j["high"]:
             return "open"
         if score >= j["low"]:
