@@ -3,6 +3,7 @@
     python tests/run_all.py            Action 1、2 全部（Action 2 要 RabbitMQ）
     python tests/run_all.py 1          只跑 Action 1
     python tests/run_all.py 2          只跑 Action 2
+    python tests/run_all.py 4          只跑 Action 4（要 RabbitMQ）
     python tests/run_all.py 3          只跑 Action 3（要 RabbitMQ；第一次會下載瑕疵資料集）
 
 完整輸出存在 story/my/run_all-report.txt。
@@ -86,6 +87,28 @@ A3 = [
 ]
 
 
+A4 = [
+    ("4-1 解答", ["story/a4-1/keypoints.py"], "頭比腳高 239"),
+    ("4-1 屍體", ["corpses/a4-1/keypoints.py"], "頭比腳高 -239"),
+    ("4-2 解答", ["story/a4-2/posture.py"], " 6.0 秒 寬高 0.6 角度 64   "),
+    ("4-2 屍體", ["corpses/a4-2/posture.py"], "角度 85 倒下"),
+    ("4-3 解答", ["story/a4-3/track_people.py"], "跳很遠 0 次"),
+    ("4-3 屍體", ["corpses/a4-3/track_people.py"], "跳很遠 8 次"),
+    ("4-4 解答", ["story/a4-4/track_gap.py"], "共 2 個人"),
+    ("4-4 屍體", ["corpses/a4-4/track_gap.py"], "共 4 個人"),
+    ("4-5 解答", ["story/a4-5/lying_timer.py"], "fall → 報警 1 次"),
+    ("4-5 屍體", ["corpses/a4-5/lying_timer.py"], "fall → 報警 0 次"),
+    ("4-6 解答", ["story/a4-6/evidence.py"], "alarm.jpg ：檔案裡的臉清晰度 10"),
+    ("4-6 屍體", ["corpses/a4-6/evidence.py"], "alarm.jpg ：檔案裡的臉清晰度 11"),
+    ("4-7 解答", ["tests/check.py", "story/a4-7", "--care"], "pass"),
+    ("4-7 屍體", ["tests/check.py", "corpses/a4-7", "--care"], "fail"),
+    ("4-7 extra/1", ["tests/check.py", "corpses/a4-7-extra/1", "--care"], "fail"),
+    ("4-7 extra/2", ["tests/check.py", "corpses/a4-7-extra/2", "--care"], "fail"),
+    ("4-7 extra/3", ["tests/check.py", "corpses/a4-7-extra/3", "--care"], "fail"),
+    ("4-7 extra/4", ["tests/check.py", "corpses/a4-7-extra/4", "--care"], "fail"),
+]
+
+
 def run(name, args, expect, report):
     t0 = time.time()
     r = subprocess.run([PY] + args, cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace",
@@ -118,6 +141,8 @@ def main():
         items = items + A2
     if "3" in which:
         items = items + A3
+    if "4" in which:
+        items = items + A4
     REPORT.parent.mkdir(parents=True, exist_ok=True)
     bad = 0
     with open(REPORT, "w", encoding="utf-8") as report:

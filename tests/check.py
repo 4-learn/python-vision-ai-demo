@@ -315,8 +315,8 @@ def care(app):
     return ok
 
 
-CARE_A = (0, 0)    # 實測後填入：room-a 筆數、open
-CARE_B = 0         # 實測後填入：room-b 筆數
+CARE_A = (16, 14)  # room-a（fall.mp4）：疑似倒下 16 筆、open 14（4-learn 實測）
+CARE_B = 12        # room-b（shoelace.mp4）：疑似倒下 12 筆，有判斷器後 open 0
 
 
 LINE_A = (26, 22, 4)   # 瑕疵線 line-a：筆數、open、pending_review（models/defect-best.pt，4-learn 實測）
