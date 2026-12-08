@@ -17,7 +17,7 @@ QUEUE = "hello"
 
 conn = pika.BlockingConnection(pika.ConnectionParameters(host="localhost"))
 channel = conn.channel()
-channel.queue_declare(queue=QUEUE, durable=True)   # RabbitMQ 4 一定要 durable
+channel.queue_declare(queue=QUEUE, durable=True)   # durable：RabbitMQ 重開 queue 還在；同一條 queue 大家都要寫一樣
 channel.queue_purge(queue=QUEUE)                 # 先清空，每次跑結果都一樣
 
 # 1. 放 5 個（publish）
