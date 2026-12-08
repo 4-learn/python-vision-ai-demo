@@ -9,7 +9,9 @@
     終端機 2：python -m uvicorn --app-dir story/a5-7 main:app --host 0.0.0.0 --port 8000
     終端機 3：python story/a5-7/helmet_worker.py
     終端機 4：python story/a5-7/care_worker.py
-    再送照片：CAM_KEY=k-cam01-7f3a python fake_cam.py cam-01   和   CAM_KEY=k-rooma-2b8e python fake_care_cam.py room-a fall
+    再送照片（每台自己的鑰匙；一秒送幾張 CAM_FPS，server 限速一秒 5 張）：
+        CAM_KEY=k-cam01-7f3a CAM_FPS=4 python fake_cam.py cam-01
+        CAM_KEY=k-rooma-2b8e CAM_FPS=2 python fake_care_cam.py room-a fall
 教師驗收：python tests/check.py story/a5-7 --prod
 """
 import sys

@@ -264,8 +264,8 @@ def prod(app):
         broken = requests.post(url, data=b"\xff\xd8" + b"broken" * 100, headers={"Content-Type": "image/jpeg",
                                "X-Camera-Id": "cam-01", "X-API-Key": "k-cam01-7f3a", "X-Sec": "99"}).status_code
         print("壞人：", bad, "；壞照片：", broken)
-        cams = [h.start(["fake_cam.py", "cam-01"], out / "cam-cam-01.log", {"CAM_KEY": "k-cam01-7f3a"}),
-                h.start(["fake_care_cam.py", "room-a", "fall"], out / "cam-room-a.log", {"CAM_KEY": "k-rooma-2b8e"})]
+        cams = [h.start(["fake_cam.py", "cam-01"], out / "cam-cam-01.log", {"CAM_KEY": "k-cam01-7f3a", "CAM_FPS": "4"}),
+                h.start(["fake_care_cam.py", "room-a", "fall"], out / "cam-room-a.log", {"CAM_KEY": "k-rooma-2b8e", "CAM_FPS": "2"})]
         for p in cams:
             p.wait()
         codes = {}
