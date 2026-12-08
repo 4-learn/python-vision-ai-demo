@@ -143,6 +143,12 @@ def label_event(event_id: int, body: dict):
         return {"id": e.id, "label": e.label}
 
 
+@app.get("/db")
+def which_db():
+    """Action 5-1：現在用的是哪一種資料庫（不印密碼）。"""
+    return {"db": engine.url.get_backend_name()}
+
+
 @app.get("/")
 def dashboard():
     """Action 5-5：看板（原生 HTML＋JavaScript，不用框架）。"""

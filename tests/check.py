@@ -194,7 +194,14 @@ def writers(script, db_url):
     h.reset_platform(judge=False)
     env = {}
     if db_url:
-        env["DB_URL"] = db_url
+        # db_url 可以是網址，也可以是 start_platform.sh：照它寫的環境變數名稱設（屍體就是名稱寫錯）
+        if db_url.endswith(".sh"):
+            for line in open(db_url, encoding="utf-8"):
+                if line.strip() and not line.startswith("#") and "=" in line.split()[0]:
+                    k, v = line.split()[0].split("=", 1)
+                    env[k] = v
+        else:
+            env["DB_URL"] = db_url
     if not h.port_free(config.PLATFORM_PORT):
         return False
     p = h.start(["-m", "uvicorn", "--app-dir", "platform", "platform_db:app", "--port", str(config.PLATFORM_PORT),

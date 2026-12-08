@@ -1,6 +1,6 @@
 """Action 5-1：很多 worker 同時寫平台 → SQLite 會不會漏？換 PostgreSQL 只改一行 DB_URL。
 
-開 8 個 thread，每個送 50 筆事件到平台（一共 400 筆），送完數平台收到幾筆、失敗幾筆。
+開 32 個 thread，每個送 50 筆事件到平台（一共 1600 筆），送完數平台收到幾筆、失敗幾筆。
 執行（在 repo 根目錄；平台要先開）：
     python story/a5-1/many_writers.py
 """
@@ -17,7 +17,7 @@ import requests
 import config
 from tools import alert
 
-WRITERS = 8
+WRITERS = 32
 EACH = 50
 fail = []
 
@@ -31,6 +31,8 @@ def writer(n):
             fail.append(type(e).__name__)
 
 
+info = requests.get(config.PLATFORM + "/db").json()
+print("平台用的資料庫：", info["db"])
 before = requests.get(config.PLATFORM + "/summary").json()["events"]
 t0 = time.time()
 threads = [threading.Thread(target=writer, args=(n,)) for n in range(WRITERS)]
