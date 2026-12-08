@@ -3,6 +3,7 @@
 執行（在 repo 根目錄，server 要先開）：
     python fake_cam.py
     python fake_cam.py cam-02          # 換一個攝影機名稱
+    python fake_cam.py cam-02 story/my/cam-01.mp4   # 改送自己 ESP32 錄的影片（1-4 record_video.py 做的）
 """
 import os
 import sys
@@ -17,9 +18,12 @@ FPS = float(os.environ.get("CAM_FPS", "0"))     # 0＝能多快就多快（Actio
 CAMERA = "cam-99"
 if len(sys.argv) > 1:
     CAMERA = sys.argv[1]
+if len(sys.argv) > 2:
+    VIDEO = sys.argv[2]
+EVERY = 3 if str(VIDEO).endswith("helmet.mp4") else 1   # 自己錄的影片一秒只有 2～3 張：每張都送
 
 count = 0
-for sec, jpg in cam.read_video(VIDEO, every=3):
+for sec, jpg in cam.read_video(VIDEO, every=EVERY):
     if FPS > 0:
         time.sleep(1 / FPS)            # Action 5：像真的攝影機，一秒只送 FPS 張（server 有限速）
     code = cam.send_photo(URL, CAMERA, sec, jpg)

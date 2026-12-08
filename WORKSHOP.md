@@ -226,3 +226,12 @@ Homework 的發現：資料只有 25 筆（誤報 5 筆），一半拿去考，�
 | 格 | 解答 | 屍體症狀 | 壞在哪 |
 | --- | --- | --- | --- |
 | 3-2 | `tune_color.py --light yellow` → 建議維持 none（12 張，修了沒比較好） | 建議改成 gain，但 12 → 12 沒變好 | `best = "gray_world"`：沒把「不調整」當起點，永遠不會建議 none |
+
+
+### 用自己 ESP32 錄的素材（2026-12-08）
+
+- `story/a1-4/record_video.py 攝影機 [一秒幾張]`：把 server 存的 `story/my/photos/攝影機/*.jpg` 照時間串成 `story/my/攝影機.mp4`（`cv2.VideoWriter`）
+- `fake_cam.py 名稱 影片`：第二個參數改送別的影片（自己錄的每張都送；helmet.mp4 照舊每 3 格送 1 張）
+- `story/a3-2/tune_color.py --video 影片`：用自己錄的影片比 none／gray_world／gain；沒有正確顏色可比，改成「找到越多越好」
+- 實測（helmet 偏紫 54 張 → 存成照片 → record_video → tune_color）：none 2、gray_world 9 → 建議 gray_world
+- 老師版 ESP32 實拍素材 `data/video/esp32_class.mp4`：待教師錄製（見簡報 1-4、3-2）

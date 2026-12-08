@@ -6,6 +6,9 @@
 
     python story/a3-2/tune_color.py --light purple
     python story/a3-2/tune_color.py --light yellow
+    python story/a3-2/tune_color.py --video story/my/cam-01.mp4    # 用自己 ESP32 錄的影片（不用 --light）
+
+用自己的影片時，沒有「正確顏色」可以比：改比「找到幾張」，比 none 多才建議開。
 """
 import sys
 from pathlib import Path
@@ -23,11 +26,16 @@ from tools.paths import MODEL, VIDEO
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--light", default="purple", choices=sorted(look.LIGHTS))
+ap.add_argument("--video", default=None, help="自己 ESP32 錄的影片（1-4 record_video.py 做的）")
 a = ap.parse_args()
 
 model = detect.load_model(MODEL)
-frames = [cv2.imdecode(np.frombuffer(jpg, np.uint8), cv2.IMREAD_COLOR) for sec, jpg in cam.read_video(VIDEO, every=6)]
-shots = [look.light(f, a.light) for f in frames]               # 在這種燈下拍到的
+if a.video:                                                     # 自己 ESP32 錄的：本來就是那種燈
+    shots = [cv2.imdecode(np.frombuffer(jpg, np.uint8), cv2.IMREAD_COLOR) for sec, jpg in cam.read_video(a.video, every=1)]
+    frames = None
+else:                                                           # 老師的影片：用 --light 模擬
+    frames = [cv2.imdecode(np.frombuffer(jpg, np.uint8), cv2.IMREAD_COLOR) for sec, jpg in cam.read_video(VIDEO, every=6)]
+    shots = [look.light(f, a.light) for f in frames]           # 在這種燈下拍到的
 
 
 def count(images):
@@ -38,8 +46,12 @@ def count(images):
     return n
 
 
-truth = count(frames)
-print("燈：", a.light, "；正確顏色時找到", truth, "張（目標）")
+if frames is not None:
+    truth = count(frames)
+    print("燈：", a.light, "；正確顏色時找到", truth, "張（目標）")
+else:
+    truth = len(shots)                                          # 沒有正確答案：越多越好
+    print("影片：", a.video, "；共", len(shots), "張（沒有正確顏色可比：找到越多越好）")
 result = {}
 for mode in ("none", "gray_world", "gain"):
     result[mode] = count([look.fix(s, mode, config.COLOR_GAIN) for s in shots])
