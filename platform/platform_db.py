@@ -7,12 +7,14 @@
   1. port 改成 8001（8000 留給收照片的 server）
   2. 資料庫、判斷器放在 story/my/platform/
 """
+import os
 from pathlib import Path
 
 import joblib
 import pandas as pd
 import sklearn.tree  # noqa: F401  判斷器要用；啟動時先載好（Mac 第一次載很慢，不要拖到第一筆事件才載）
 from fastapi import FastAPI, Header, HTTPException
+from fastapi.responses import FileResponse
 from sqlalchemy import Column, Float, Integer, String, create_engine
 from sqlalchemy.orm import Session, declarative_base
 
@@ -23,7 +25,8 @@ DB = DATA / "events.db"
 JUDGE = DATA / "judge.joblib"
 CARE_JUDGE = DATA / "care_judge.joblib"     # Action 4-7：照護機構的判斷器（看寬高比、躺了幾秒）
 
-DB_URL = "sqlite:///" + str(DB)      # 換成 postgresql://帳號:密碼@主機/資料庫 就是 PostgreSQL
+# Action 5-1：資料庫只換這一行。環境變數 DB_URL 有寫就用它（PostgreSQL），沒寫就用 SQLite 檔案
+DB_URL = os.environ.get("DB_URL", "sqlite:///" + str(DB))
 engine = create_engine(DB_URL)
 Base = declarative_base()
 
@@ -39,6 +42,7 @@ class Event(Base):
     alert_status = Column(String)       # open／pending_review／None
     kind = Column(String, default="")   # Action 3、4：事件種類（no_helmet／defect／fall）
     wide = Column(Float, default=0)     # Action 4：框的寬 ÷ 高
+    label = Column(String, default="")  # Action 5-5：值班的人按的：confirmed（真的）／false_alarm（誤報）
 
 
 Base.metadata.create_all(engine)
@@ -116,8 +120,33 @@ def receive_event(event: dict, x_api_key: str = Header(default="")):
 def list_events():
     with Session(engine) as db:
         rows = db.query(Event).all()
+        rows = sorted(rows, key=lambda e: e.id)
         return [{"id": e.id, "camera": e.camera, "sec": e.sec, "conf": e.conf, "kind": e.kind, "wide": e.wide,
-                 "duration": e.duration, "alert_status": e.alert_status} for e in rows]
+                 "duration": e.duration, "alert_status": e.alert_status, "label": e.label or ""} for e in rows]
+
+
+LABELS = ("confirmed", "false_alarm")
+
+
+@app.patch("/events/{event_id}")
+def label_event(event_id: int, body: dict):
+    """Action 5-5：看板按「確認」或「誤報」。"""
+    label = body.get("label", "")
+    if label not in LABELS:
+        raise HTTPException(status_code=400, detail="label 只能是 confirmed 或 false_alarm")
+    with Session(engine) as db:
+        e = db.get(Event, event_id)
+        if e is None:
+            raise HTTPException(status_code=404, detail="沒有這一筆")
+        e.label = label
+        db.commit()
+        return {"id": e.id, "label": e.label}
+
+
+@app.get("/")
+def dashboard():
+    """Action 5-5：看板（原生 HTML＋JavaScript，不用框架）。"""
+    return FileResponse(Path(__file__).parent / "dashboard.html")
 
 
 @app.get("/summary")

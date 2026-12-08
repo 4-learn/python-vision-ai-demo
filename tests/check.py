@@ -22,6 +22,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import helpers as h  # noqa: E402
+import config  # noqa: E402
 
 # 每台攝影機的解答：(筆數, open, pending_review)
 ANSWER_PT = (25, 16, 9)
@@ -185,6 +186,29 @@ def queue_state():
     except Exception:
         pass
     return left, busy
+
+
+def writers(script, db_url):
+    """Action 5-1：開平台（指定 DB_URL）→ 跑 many_writers.py → 關平台。"""
+    out = h.out_dir(script)
+    h.reset_platform(judge=False)
+    env = {}
+    if db_url:
+        env["DB_URL"] = db_url
+    if not h.port_free(config.PLATFORM_PORT):
+        return False
+    p = h.start(["-m", "uvicorn", "--app-dir", "platform", "platform_db:app", "--port", str(config.PLATFORM_PORT),
+                 "--workers", "4"], out / "platform.log", env)
+    try:
+        if not h.wait_ok(config.PLATFORM + "/summary", "平台", out / "platform.log"):
+            return False
+        r = subprocess.run([h.PY, script], cwd=h.ROOT, capture_output=True, text=True, timeout=600)
+        print(r.stdout.strip())
+        errs = [x for x in h.grep(out / "platform.log", "Error") if "Traceback" not in x]
+        print("平台的錯誤訊息：", len(errs), "行", errs[-1][:120] if errs else "")
+        return "失敗 0 筆" in r.stdout
+    finally:
+        h.stop([p])
 
 
 def lines(app):
@@ -359,10 +383,14 @@ def main():
     ap.add_argument("--fresh", action="store_true", help="從頭來：沒有判斷器 → fit → 再跑一次")
     ap.add_argument("--lines", action="store_true", help="3-7：安全帽線＋瑕疵線一起送")
     ap.add_argument("--care", action="store_true", help="4-7：照護線，沒判斷器 → fit → 有判斷器")
+    ap.add_argument("--db", default=None, help="5-1：平台用的 DB_URL（不寫＝SQLite）")
+    ap.add_argument("--writers", action="store_true", help="5-1：8 個 worker 同時寫平台")
     a = ap.parse_args()
     app = a.app.rstrip("/\\")
     expect = ANSWER_ONNX if a.onnx else ANSWER_PT
-    if a.care:
+    if a.writers:
+        ok = writers(app, a.db)
+    elif a.care:
         ok = care(app)
     elif a.lines:
         ok = lines(app)

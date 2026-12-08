@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>值班看板</title>
+<style>
+  body { font-family: sans-serif; margin: 24px; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { border: 1px solid #ccc; padding: 6px 10px; text-align: left; }
+  th { background: #495057; color: white; }
+  .open { color: #e03131; font-weight: bold; }
+  .pending_review { color: #e8590c; }
+  button { margin-right: 6px; }
+</style>
+</head>
+<body>
+<h1>值班看板</h1>
+<p>每 3 秒更新一次。只列 open、pending_review。按「確認」或「誤報」，平台會記下來（Homework 拿來重練判斷器）。</p>
+<table>
+  <thead><tr><th>#</th><th>攝影機</th><th>種類</th><th>第幾秒</th><th>信心值</th><th>持續</th><th>狀態</th><th>值班的人</th></tr></thead>
+  <tbody id="rows"></tbody>
+</table>
+<script>
+// 1. 跟平台要事件
+async function load() {
+  const r = await fetch("/events");
+  const events = await r.json();
+  const rows = document.getElementById("rows");
+  rows.innerHTML = "";
+  for (const e of events) {
+    if (e.alert_status !== "open" && e.alert_status !== "pending_review") continue;
+    const tr = document.createElement("tr");
+    tr.innerHTML =
+      "<td>" + e.id + "</td><td>" + e.camera + "</td><td>" + e.kind + "</td>" +
+      "<td>" + e.sec + "</td><td>" + e.conf + "</td><td>" + e.duration + "</td>" +
+      "<td class='" + e.alert_status + "'>" + e.alert_status + "</td><td></td>";
+    const cell = tr.lastChild;
+    if (e.label) {
+      cell.textContent = e.label === "confirmed" ? "✓ 確認" : "✗ 誤報";
+    } else {
+      cell.appendChild(button("確認", e.id, "confirmed"));
+      cell.appendChild(button("誤報", e.id, "false_alarm"));
+    }
+    rows.appendChild(tr);
+  }
+}
+
+// 2. 按鈕：PATCH /events/{id}
+function button(text, id, label) {
+  const b = document.createElement("button");
+  b.textContent = text;
+  b.onclick = async function () {
+    await fetch("/events/" + id, {
+      method: "PATCH",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({label: label}),
+    });
+    load();
+  };
+  return b;
+}
+
+load();
+setInterval(load, 3000);
+</script>
+</body>
+</html>
