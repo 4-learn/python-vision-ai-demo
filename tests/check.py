@@ -274,7 +274,12 @@ def homework(folder):
             print(r.stdout.strip(), r.stderr.strip()[-300:])
     finally:
         h.stop(procs)
-    return "換上去" in r.stdout
+    print("解答：舊判斷器 0.85、新判斷器 0.62 → 新的沒有比較好 → 不換")
+    if "答對 0.85 ；新判斷器答對 0.62" in r.stdout and "不換" in r.stdout:
+        print("✓ 修好了：重練之後有比新舊，沒有亂換")
+        return True
+    print("✗ 還沒修好：和解答不一樣（看 label 怎麼變成 0／1）")
+    return False
 
 
 PG = "postgresql://vision:vision@localhost:5433/vision"
