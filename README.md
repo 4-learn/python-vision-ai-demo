@@ -112,3 +112,12 @@ python fake_cam.py cam-04
 - 4-7：照護線 `story/a4-7/`（`X-Line: care` → `photos.care` → `care_worker.py`）；照護攝影機 `fake_care_cam.py`；平台多了照護判斷器 `care_judge.joblib`
 
 對答案：`python tests/check.py story/a4-7 --care`；教師驗收：`python tests/run_all.py 4`。
+
+## Action 5：從 demo 到上線＋Homework
+
+- 要開：RabbitMQ、PostgreSQL（`vision-db`，port 5433；指令在 WORKSHOP.md）
+- 平台：`DB_URL` 環境變數換資料庫、`/heartbeat`、`/cameras`、`PATCH /events/{id}`、看板 `http://localhost:8001/`（`platform/dashboard.html`）
+- 攝影機：`CAM_KEY`（每台自己的鑰匙）、`CAM_FPS`（一秒送幾張）兩個環境變數
+- 交接：`models/SHA256SUMS`、`python story/a5-6/handover.py`
+
+對答案：`python tests/check.py story/a5-7 --prod`、`python tests/check.py story/homework --homework`；教師驗收：`python tests/run_all.py 5`。

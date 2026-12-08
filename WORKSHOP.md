@@ -171,3 +171,32 @@ fake_cam 108 張：解答 7～8 秒；`a1-7-extra/1` 23 秒。其餘數字和 CP
 | extra/2 | 第一輪 room-b 只收到少數幾筆、room-a 17 筆；第二輪綁鞋帶 open 5 | 兩台攝影機共用一個 pose 模型：追蹤把兩支影片的人混在一起 |
 | extra/3 | 第一輪 room-a 只有 8 筆；判斷器「真的倒下 0 筆」，第二輪全部只記錄 | `care_worker.py` 角度判斷寫反（`> TILT` 才清掉）：送的是站著的人 |
 | extra/4 | 照護照片全部被 server 拒收，queue 做完 0／50 | `main.py` 的 LINES 少了 `"care"` |
+
+## Action 5：從 demo 到上線＋Homework（2026-12-08，教師機 4-learn 實測）
+
+要先開：RabbitMQ（`docker start vision-mq`）、PostgreSQL：
+`docker run -d --name vision-db --restart unless-stopped -p 5433:5432 -e POSTGRES_USER=vision -e POSTGRES_PASSWORD=vision -e POSTGRES_DB=vision postgres:16`
+（4-learn 的 5432 已有別的資料庫 `events-db`，所以用 5433。）平台新增欄位 kind、wide、label：舊的 `story/my/platform/events.db` 要刪掉。
+一次跑完：`python tests/run_all.py 5`（20 項全部 OK）。
+
+| 格 | 解答（實測） | 屍體症狀 | 壞在哪 |
+| --- | --- | --- | --- |
+| 5-1 | 32 個 worker × 50 筆：PostgreSQL 1600 筆、0 失敗、3.3 秒（SQLite：1598 筆、2 筆 ReadTimeout、`database is locked`、13.9 秒） | 平台說用的是 sqlite | `start_platform.sh` 的環境變數寫成 `DATABASE_URL`（平台找 `DB_URL`） |
+| 5-2 | cam-02 第 6 秒掛掉 → 第 14 秒 camera_offline（只報一次） | 離線的攝影機 [] | `cam in reported`，要 `not in` |
+| 5-3 | 10 張（第 3 張壞）：做完 9 張、photos.dead 1、photos.care 剩 0 | 做完 2 張、dead 0、care 剩 7 | 壞照片沒 `reject()` |
+| 5-4 | attack.py：`200 401 401 413 415 400 429` | `200 401 200 …`（冒充成功） | `x_api_key not in KEYS.values()`：要比對這一台的鑰匙 |
+| 5-5 | PATCH confirmed／false_alarm → 200，maybe → 400 | 按「誤報」→ 400 | `dashboard.html` 送 `false-alarm`（減號） |
+| 5-6 | 3／3 模型 sha256 對得上（models/SHA256SUMS） | 0／3 | `h.update(str(path).encode())`：算到檔名 |
+| 5-7 | PostgreSQL；壞人 [401, 401]；133 張全部 200；cam-01 25 筆（open 16、pending 9）；room-a 16 筆；心跳 cam-01、room-a；photos.dead 1 | queue 卡住（25／134）、cam-01 0 筆、dead 0 | `helmet_worker.py` 壞照片沒 `reject()` |
+| Homework | 看板 label 25 筆（確認 20、誤報 5）：舊的 0.85、新的 0.62 → 不換 | 舊 0.15、新 0.77 → 換上去 | `y = (label == "false_alarm")`：0／1 顛倒 |
+
+### 5-7 加分屍體（`python tests/check.py corpses/a5-7-extra/N --prod`）
+
+| 屍體 | 症狀 | 壞在哪 |
+| --- | --- | --- |
+| extra/1 | 壞人 [401, 200]；photos.dead 2 張 | `main.py`：`x_api_key not in KEYS.values()` |
+| extra/2 | room-a 25 張全部 401；心跳只有 cam-01 | `keys.py` 少了 room-a |
+| extra/3 | 心跳變成 ['care', 'helmet'] | `heartbeat(x_line)`，要 `x_camera_id` |
+| extra/4 | 93 張 429；cam-01 只剩 8 筆 | `PER_SECOND = 1` |
+
+Homework 的發現：資料只有 25 筆（誤報 5 筆），一半拿去考，新判斷器反而比舊的差 → 這正是要「先比新舊再換」的原因。繳交題要學生多送幾台再試。
