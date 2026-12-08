@@ -9,11 +9,16 @@
     counts()                         每條 queue 還有幾張：{"photos.0": {"ready": 3, "unacked": 1}, …}
     purge()                          清空全部 queue（測試用）
 
+Action 5-3：壞掉的照片不能卡住 queue
+    consume_line(handle, line)       handle(item, ack, reject)：reject() ＝這張放棄，搬到 photos.dead
+    count_line(line)                 某一條 queue 還有幾張（ready）
+
 Action 3-7：兩條產線用同一個 RabbitMQ
     publish_line(photo, line)        依產線放進不同的 queue：line="helmet" → photos.helmet、line="defect" → photos.defect
     consume_line(handle, line)       worker 只拿自己那條線的照片
 """
 import base64
+import inspect
 import json
 import os
 import threading
@@ -156,13 +161,25 @@ def consume_line(handle, line, prefetch=1):
     ch.basic_qos(prefetch_count=prefetch)
     done = [0]
 
+    ch.queue_declare(queue=line_queue("dead"), durable=True)
+
     def on_message(channel, method, properties, body):
         def ack():
             channel.basic_ack(delivery_tag=method.delivery_tag)
             done[0] = done[0] + 1
             if os.environ.get("MQ_COUNT"):
                 print("[mq] 做完", done[0], "張", flush=True)
-        handle(json.loads(body), ack)
+
+        def reject():
+            """Action 5-3：這張放棄：搬到 photos.dead（之後人工看），再從原本的 queue 刪掉。"""
+            channel.basic_publish(exchange="", routing_key=line_queue("dead"), body=body,
+                                  properties=pika.BasicProperties(delivery_mode=2))
+            ack()
+
+        if len(inspect.signature(handle).parameters) >= 3:
+            handle(json.loads(body), ack, reject)
+        else:
+            handle(json.loads(body), ack)          # 舊的 handle(item, ack) 也能用
 
     ch.basic_consume(queue=q, on_message_callback=on_message)
     print("[mq]", line, "worker 等", q, "的照片…（Ctrl+C 停止）", flush=True)
@@ -179,3 +196,11 @@ def purge_lines(lines=("helmet", "defect")):
         ch.queue_declare(queue=line_queue(line), durable=True)
         ch.queue_purge(queue=line_queue(line))
     conn.close()
+
+
+def count_line(line):
+    conn = connect()
+    ch = conn.channel()
+    n = ch.queue_declare(queue=line_queue(line), durable=True).method.message_count
+    conn.close()
+    return n

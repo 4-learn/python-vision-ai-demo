@@ -143,6 +143,32 @@ def label_event(event_id: int, body: dict):
         return {"id": e.id, "label": e.label}
 
 
+# ---- Action 5-2：攝影機心跳 ----
+import time as _time
+
+last_seen = {}          # {攝影機: 最後一次收到心跳的時間（time.time()）}
+OFFLINE_AFTER = 10      # 超過幾秒沒心跳，就算離線
+
+
+@app.post("/heartbeat")
+def heartbeat(body: dict, x_api_key: str = Header(default="")):
+    if x_api_key != "dev-device":
+        raise HTTPException(status_code=401, detail="缺少或錯誤的 API Key")
+    last_seen[body["camera"]] = _time.time()
+    return {"ok": True}
+
+
+@app.get("/cameras")
+def cameras():
+    """每台攝影機多久沒心跳、算不算離線。"""
+    now = _time.time()
+    out = {}
+    for cam, t in last_seen.items():
+        ago = round(now - t, 1)
+        out[cam] = {"seconds_ago": ago, "offline": ago > OFFLINE_AFTER}
+    return out
+
+
 @app.get("/db")
 def which_db():
     """Action 5-1：現在用的是哪一種資料庫（不印密碼）。"""
