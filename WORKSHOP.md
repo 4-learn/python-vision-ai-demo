@@ -145,3 +145,29 @@ fake_cam 108 張：解答 7～8 秒；`a1-7-extra/1` 23 秒。其餘數字和 CP
 | extra/2 | 安全帽線 0 筆、瑕疵線 13 筆，queue 卡住（做完 50／158） | `helmet_worker.py`：`consume_line(handle, "defect")` → 兩個 worker 搶瑕疵照片，安全帽照片沒人拿 |
 | extra/3 | 安全帽線正常，瑕疵線 0 筆 | `defect_worker.py`：載入 `MODEL`（安全帽模型）→ 金屬零件上找不到 head |
 | extra/4 | 瑕疵線 26 筆全部 pending_review，open 0 | `defect_worker.py`：用 `make_event`（安全帽事件，duration 0）→ 平台交給判斷器，持續 0 秒不叫人；要 `make_defect_event` |
+
+## Action 4：跌倒：一張照片不夠，要看時間（2026-12-08，教師機 4-learn 實測）
+
+影片 `data/video/fall.mp4`、`shoelace.mp4`、`two.mp4`：AI 生成（grok-imagine-video），不是真實人物（見 `data/video/README.md`）。
+模型 `models/yolo11n-pose.pt`（Ultralytics，AGPL-3.0）。一次跑完：`python tests/run_all.py 4`（4-7 要 RabbitMQ）。
+
+| 格 | 解答（實測） | 屍體症狀 | 壞在哪 |
+| --- | --- | --- | --- |
+| 4-1 | fall.mp4 第 2 秒頭比腳高 239 像素、第 6 秒 16 像素 | 頭比腳高 -239 | `kp[0][1] - ankle_y`：照片 y 往下越大 |
+| 4-2 | fall 第 4 秒起「倒下」（寬高 1.4→2.3、角度 63→88）；shoelace 角度 78～87 但寬高 0.6～0.7 → 不算；two 都不算 | shoelace 第 1～6 秒全部「倒下」 | `or`，要 `and` |
+| 4-3 | two.mp4 一秒 2 張：id 1、2，跳很遠 0 次 | 交錯後 id 互換，跳很遠 8 次 | `persist=False` |
+| 4-4 | 第 4～5.5 秒全黑，回來還是 id 1、2（track_buffer 10） | 回來變 id 3、4（共 4 個人） | `BUFFER = 1` |
+| 4-5 | fall 8.5 秒 id 2 躺了 3 秒 → 報警 1 次；shoelace 0、two 0 | fall 報警 0 次 | `if True:` 每張都重設開始時間 |
+| 4-6 | 臉清晰度 641→1.8、1079→1.9；存檔讀回 6.1、10.5 | 存下來的檔案 661.8、1115.5（沒糊） | `imwrite(…, image)`：存了原圖 |
+| 4-7 | 沒判斷器（規則）：room-b 綁鞋帶誤報 open 6；fit 學到 `wide <= 1.35` → 有判斷器：room-a 16 筆 open 14、room-b 12 筆 open 0 | 第二輪全部「只記錄」，open 0 | `fit_care_judge.py` 存 `high 70、low 30`（應該 0.7、0.3）：機率永遠到不了 |
+
+實測發現：fall.mp4 跌倒那一下（4.5→5 秒），框從直的變橫的，ByteTrack 把他當成新的人（id 1 → 2）。所以狀態機要從「倒下那一刻」開始算，不能假設同一個人全程同一個 id。
+
+### 4-7 加分屍體（`python tests/check.py corpses/a4-7-extra/N --care`）
+
+| 屍體 | 症狀 | 壞在哪 |
+| --- | --- | --- |
+| extra/1 | 有判斷器後：跌倒 open 0，綁鞋帶反而 open 3 | `fit_care_judge.py` 標答案標成 room-b |
+| extra/2 | 第一輪 room-b 只收到少數幾筆、room-a 17 筆；第二輪綁鞋帶 open 5 | 兩台攝影機共用一個 pose 模型：追蹤把兩支影片的人混在一起 |
+| extra/3 | 第一輪 room-a 只有 8 筆；判斷器「真的倒下 0 筆」，第二輪全部只記錄 | `care_worker.py` 角度判斷寫反（`> TILT` 才清掉）：送的是站著的人 |
+| extra/4 | 照護照片全部被 server 拒收，queue 做完 0／50 | `main.py` 的 LINES 少了 `"care"` |

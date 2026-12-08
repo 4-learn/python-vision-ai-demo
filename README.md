@@ -104,3 +104,11 @@ python fake_cam.py cam-04
 - 3-7：兩條產線 `story/a3-7/`（server 看 `X-Line` 分流到 `photos.helmet`、`photos.defect`）；檢查攝影機 `fake_defect_cam.py`
 
 對答案：`python tests/check.py story/a3-7 --lines`；教師驗收：`python tests/run_all.py 3`。
+
+## Action 4：跌倒：一張照片不夠，要看時間（照護機構）
+
+- 影片：`data/video/fall.mp4`、`shoelace.mp4`、`two.mp4`（AI 生成，不是真實人物）
+- 黑盒子：`tools/pose.py`（YOLO-pose、追蹤、臉的框）、`tools/fall.py`（寬高比、軀幹角度）
+- 4-7：照護線 `story/a4-7/`（`X-Line: care` → `photos.care` → `care_worker.py`）；照護攝影機 `fake_care_cam.py`；平台多了照護判斷器 `care_judge.joblib`
+
+對答案：`python tests/check.py story/a4-7 --care`；教師驗收：`python tests/run_all.py 4`。
