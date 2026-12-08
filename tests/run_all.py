@@ -70,8 +70,11 @@ A2 = [
 A3 = [
     ("3-1 解答", ["story/a3-1/look_photo.py"], "暗 → 亮"),
     ("3-1 屍體", ["corpses/a3-1/look_photo.py"], "NoneType"),
-    ("3-2 解答", ["story/a3-2/fix_color.py"], "修法 2 校正   ： 14 / 54"),
-    ("3-2 屍體", ["corpses/a3-2/fix_color.py"], "修法 2 校正   ： 1 / 54"),
+    ("3-2 示範", ["story/a3-2/fix_color.py"], "修法 2 校正   ： 14 / 54"),
+    ("3-2 白卡", ["story/a3-2/white_card.py", "--demo", "purple"], "COLOR_GAIN = (0.92, 1.22, 0.92)"),
+    ("3-2 解答 紫", ["story/a3-2/tune_color.py", "--light", "purple"], "建議：COLOR_FIX = \"gray_world\""),
+    ("3-2 解答 黃", ["story/a3-2/tune_color.py", "--light", "yellow"], "建議：維持 COLOR_FIX = \"none\""),
+    ("3-2 屍體 黃", ["corpses/a3-2/tune_color.py", "--light", "yellow"], "建議：COLOR_FIX = \"gain\""),
     ("3-3 解答", ["story/a3-3/defect_v1.py"], "stain.jpg → NG ： 3 個瑕疵"),
     ("3-3 屍體", ["corpses/a3-3/defect_v1.py"], "ok.jpg → NG"),
     ("3-4 解答", ["story/a3-4/kernels.py"], "一樣嗎？ True"),

@@ -21,3 +21,9 @@ GAP = 0.5
 # ---- 除錯：每一張照片都印出偵測結果 ----
 # True：server 每收一張就印「[detect] head 0.xx」或「[detect] 沒有 head」（看得到 YOLO 有沒有在辨識）
 SHOW_DETECT = False
+
+# ---- Action 3-2：照片修色（預設：不調整）----
+# 每一張照片在 photo.decode() 之後、YOLO 之前修色。所有 server、worker 都會跟著用。
+# 先用 python story/a3-2/tune_color.py 試過、確定比較好，才改這裡；沒有比較好就維持 "none"。
+COLOR_FIX = "none"            # "none"：不調整／"gray_world"：灰色世界／"gain"：用下面的校正倍數
+COLOR_GAIN = (1.0, 1.0, 1.0)  # B、G、R 三個倍數；COLOR_FIX = "gain" 才用。用 story/a3-2/white_card.py 算

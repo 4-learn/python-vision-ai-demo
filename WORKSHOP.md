@@ -200,3 +200,29 @@ fake_cam 108 張：解答 7～8 秒；`a1-7-extra/1` 23 秒。其餘數字和 CP
 | extra/4 | 93 張 429；cam-01 只剩 8 筆 | `PER_SECOND = 1` |
 
 Homework 的發現：資料只有 25 筆（誤報 5 筆），一半拿去考，新判斷器反而比舊的差 → 這正是要「先比新舊再換」的原因。繳交題要學生多送幾台再試。
+
+
+### 3-2 改版（2026-12-08）：修色寫進 config，預設不調整
+
+教師要求：所有修色參數寫進 `config.py`，預設不調整；workshop 用建議值試、用腳本測，比較好才開。
+
+- `config.py`：`COLOR_FIX = "none"`（"none"／"gray_world"／"gain"）、`COLOR_GAIN = (1.0, 1.0, 1.0)`
+- `tools/photo.decode()` 照 `COLOR_FIX` 修色：**所有 server、worker 一起生效**；預設 none → Action 1～5 的答案完全不變（實測 decode 結果逐格相同）
+- `story/a3-2/white_card.py`：白紙照片 → 印出 `COLOR_GAIN`（`--demo purple` 得 `(0.92, 1.22, 0.92)`）
+- `story/a3-2/tune_color.py --light 燈`：none／gray_world／gain 各跑 54 張，選最接近「正確顏色時 14 張」的；都沒比較好就建議維持 none
+- `tools/look.light()`：模擬 purple（ESP32）、yellow（黃燈泡）、blue（日光燈）、green
+
+實測（54 張，正確顏色 14 張）：
+
+| 燈 | none | gray_world | gain（偏紫時拍的白卡 0.92, 1.22, 0.92） | 建議 |
+| --- | --- | --- | --- | --- |
+| purple | 1 | 9 | 13 | gain |
+| yellow | 12 | 9 | 1 | none |
+| blue | 9 | 9 | 0 | none |
+| green | 4 | 9 | 0 | gray_world |
+
+結論：**校正倍數只在拍白卡的那盞燈下有效；換燈不重拍，比不修還糟**。
+
+| 格 | 解答 | 屍體症狀 | 壞在哪 |
+| --- | --- | --- | --- |
+| 3-2 | `tune_color.py --light yellow` → 建議維持 none（12 張，修了沒比較好） | 建議改成 gain，但 12 → 12 沒變好 | `best = "gray_world"`：沒把「不調整」當起點，永遠不會建議 none |

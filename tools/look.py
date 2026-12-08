@@ -6,6 +6,8 @@
     white_balance(image)     白平衡（灰色世界）：讓整張照片 B、G、R 平均一樣
     gain(right, camera)      校正：同一個東西，正確的顏色 ÷ 攝影機拍到的顏色 → B、G、R 三個倍數
     apply_gain(image, g)     每張照片都乘上這三個倍數
+    fix(image, mode, g)      照 config 修色："none"（不動）／"gray_world"／"gain"
+    light(image, name)       模擬不同的燈（教學用）：purple、yellow、blue、green、none
     gamma(image, g)          g < 1 變亮、g > 1 變暗（暗的地方變化比較大）
     clahe(image)             局部對比加強：只動亮度，不動顏色
 """
@@ -60,3 +62,24 @@ def gain(right, camera):
 
 def apply_gain(image, g):
     return (image.astype(np.float32) * g).clip(0, 255).astype(np.uint8)
+
+
+def fix(image, mode="none", g=(1.0, 1.0, 1.0)):
+    """Action 3-2：照設定修色。mode 不認得就不動。"""
+    if mode == "gray_world":
+        return white_balance(image)
+    if mode == "gain":
+        return apply_gain(image, np.array(g, np.float32))
+    return image
+
+
+LIGHTS = {"none": (1.0, 1.0, 1.0),       # 正常
+          "purple": (1.0, 0.75, 1.0),    # 像教室的 ESP32：綠色少
+          "yellow": (0.6, 0.85, 1.0),    # 黃燈泡：藍色少
+          "blue": (1.0, 0.95, 0.75),     # 日光燈：紅色少
+          "green": (0.85, 1.0, 0.8)}     # 偏綠
+
+
+def light(image, name="none"):
+    """模擬在某一種燈下拍到的照片（B、G、R 各乘一個數）。"""
+    return apply_gain(image, np.array(LIGHTS[name], np.float32))
