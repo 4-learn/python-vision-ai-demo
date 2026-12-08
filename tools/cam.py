@@ -6,6 +6,7 @@
 
 ESP32、webcam_cam.py、fake_cam.py 送的東西一模一樣：body 是整張 JPEG，header 帶哪一台、第幾秒。
 """
+import os
 import time
 
 import cv2
@@ -63,8 +64,10 @@ def read_webcam(index=0, every_sec=0.5, size=None, quality=90, seconds=None):
         cap.release()
 
 
-def send_photo(url, camera, sec, jpg, api_key="dev-device", timeout=10, line=None):
+def send_photo(url, camera, sec, jpg, api_key=None, timeout=10, line=None):
     """和 ESP32 送一模一樣的東西。line：Action 3-7 起，這張屬於哪條產線（helmet／defect）。"""
+    if api_key is None:
+        api_key = os.environ.get("CAM_KEY", "dev-device")    # Action 5：每台自己的鑰匙，用環境變數 CAM_KEY 給
     headers = {"Content-Type": "image/jpeg", "X-Camera-Id": camera,
                "X-Sec": str(sec), "X-API-Key": api_key}
     if line:

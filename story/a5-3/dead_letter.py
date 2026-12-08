@@ -31,7 +31,7 @@ done = []
 def handle(item, ack, reject):
     image = photo.decode(mq.unpack(item))
     if image is None:                                 # 壞照片：放棄，不要卡住
-        print("第", item["sec"], "張壞了 → photos.dead")
+        print("編號", item["sec"], "那張壞了（第", int(item["sec"]) + 1, "張）→ photos.dead")
         reject()
         return
     done.append(item["sec"])

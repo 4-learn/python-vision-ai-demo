@@ -225,6 +225,94 @@ def writers(script, db_url):
         h.stop([p])
 
 
+PG = "postgresql://vision:vision@localhost:5433/vision"
+
+
+def prod(app):
+    """Action 5-7：PostgreSQL 平台＋上線版 server＋兩種 worker；兩台好攝影機、一個壞人、一張壞照片。"""
+    import requests
+    from sqlalchemy import create_engine, text
+    from tools import mq
+    out = h.out_dir(app)
+    h.reset_platform(judge=True)
+    try:
+        create_engine(PG).connect().execute(text("DROP TABLE IF EXISTS events")).connection.commit()
+    except Exception as e:
+        print("✗ 連不上 PostgreSQL（看 5-1 的 docker run）：", type(e).__name__)
+        return False
+    try:
+        mq.purge_lines(("helmet", "care", "dead"))
+    except Exception:
+        print("✗ 連不上 RabbitMQ：先 docker run（看 2-2）")
+        return False
+    env = {"MQ_COUNT": "1", "DB_URL": PG}
+    procs = h.start_all(app, out, env)
+    workers = [h.start([str(Path(app) / "helmet_worker.py")], out / "helmet.log", env),
+               h.start([str(Path(app) / "care_worker.py")], out / "care.log", env)]
+    try:
+        for t in range(90):
+            if h.grep(out / "helmet.log", "等 photos") and h.grep(out / "care.log", "等 photos"):
+                break
+            time.sleep(1)
+        # 壞人：沒鑰匙、冒充別台
+        url = config.SERVER + "/upload"
+        bad = []
+        for key in ("", "k-cam02-91c4"):
+            bad.append(requests.post(url, data=b"\xff\xd8xx", headers={"Content-Type": "image/jpeg",
+                       "X-Camera-Id": "cam-01", "X-API-Key": key}).status_code)
+        # 一張開頭像 JPEG、內容壞掉的照片（過得了門口，worker 解不開）
+        broken = requests.post(url, data=b"\xff\xd8" + b"broken" * 100, headers={"Content-Type": "image/jpeg",
+                               "X-Camera-Id": "cam-01", "X-API-Key": "k-cam01-7f3a", "X-Sec": "99"}).status_code
+        print("壞人：", bad, "；壞照片：", broken)
+        cams = [h.start(["fake_cam.py", "cam-01"], out / "cam-cam-01.log", {"CAM_KEY": "k-cam01-7f3a"}),
+                h.start(["fake_care_cam.py", "room-a", "fall"], out / "cam-room-a.log", {"CAM_KEY": "k-rooma-2b8e"})]
+        for p in cams:
+            p.wait()
+        codes = {}
+        for name in ("cam-cam-01.log", "cam-room-a.log"):
+            for line in h.grep(out / name, "→"):
+                k = line.split("→")[-1].strip()
+                codes[k] = codes.get(k, 0) + 1
+        print("兩台攝影機送出的結果：", codes)
+        total = codes.get("200", 0) + 1
+        last = -1
+        still = 0
+        for t in range(600):
+            time.sleep(1)
+            done = len(h.grep(out / "helmet.log", "[mq] 做完")) + len(h.grep(out / "care.log", "[mq] 做完"))
+            if done >= total:
+                break
+            still = still + 1 if done == last else 0
+            last = done
+            if still >= 30:
+                print("✗ queue 卡住了：做完", done, "／", total, "張，30 秒都沒變")
+                break
+        got = h.summary()
+        db = requests.get(config.PLATFORM + "/db").json()["db"]
+        cams_seen = requests.get(config.PLATFORM + "/cameras").json()
+        dead = mq.count_line("dead")
+    finally:
+        h.stop(workers + procs)
+    by = got.get("by_camera", {})
+    print("平台資料庫：", db)
+    print("cam-01：", by.get("cam-01"))
+    print("room-a：", by.get("room-a"))
+    print("心跳：", sorted(cams_seen))
+    print("photos.dead：", dead, "張")
+    helmet = by.get("cam-01", {})
+    room = by.get("room-a", {})
+    ok = (db == "postgresql" and bad == [401, 401] and codes.get("200") == 108 + 25
+          and helmet.get("events") == 25 and helmet.get("open") == 16 and helmet.get("pending_review") == 9
+          and room.get("events") == 16 and dead == 1 and sorted(cams_seen) == ["cam-01", "room-a"])
+    print("解答：PostgreSQL；壞人 [401, 401]；133 張全部 200；cam-01 25 筆（open 16、pending_review 9）；"
+          "room-a 16 筆；心跳 cam-01、room-a；photos.dead 1 張")
+    if ok:
+        print("✓ 修好了：上線版每一層都對")
+    else:
+        print("✗ 還沒修好：和解答不一樣（一層一層對：資料庫、門口、queue、worker、心跳）")
+    return ok
+
+
 def lines(app):
     """Action 3-7：安全帽線（fake_cam cam-01）＋瑕疵線（fake_defect_cam line-a）一起送，對兩條線的答案。"""
     from tools import mq
@@ -399,10 +487,13 @@ def main():
     ap.add_argument("--care", action="store_true", help="4-7：照護線，沒判斷器 → fit → 有判斷器")
     ap.add_argument("--db", default=None, help="5-1：平台用的 DB_URL（不寫＝SQLite）")
     ap.add_argument("--writers", action="store_true", help="5-1：8 個 worker 同時寫平台")
+    ap.add_argument("--prod", action="store_true", help="5-7：上線版全部串起來")
     a = ap.parse_args()
     app = a.app.rstrip("/\\")
     expect = ANSWER_ONNX if a.onnx else ANSWER_PT
-    if a.writers:
+    if a.prod:
+        ok = prod(app)
+    elif a.writers:
         ok = writers(app, a.db)
     elif a.care:
         ok = care(app)
