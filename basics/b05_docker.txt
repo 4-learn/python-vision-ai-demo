@@ -1,0 +1,17 @@
+basics 05：Docker 常用的 6 個指令
+
+Docker：把別人裝好的軟體（RabbitMQ、PostgreSQL）整包拿來跑，不用自己安裝、設定。
+一包叫 image（映像檔），跑起來的那一份叫 container（容器）。
+
+docker run hello-world                  1. 試試看 Docker 能不能用（會印 Hello from Docker!）
+docker run -d --name vision-mq -p 5672:5672 -p 15672:15672 rabbitmq:4-management
+                                        2. 開一個容器：-d 背景跑、--name 取名字、-p 電腦的 port:容器的 port
+docker ps                               3. 現在有哪些容器在跑
+docker ps -a                            4. 包含停掉的
+docker stop vision-mq                   5. 停掉（資料還在）
+docker start vision-mq                  6. 再開起來（電腦重開機之後用這個，不要再 run 一次）
+
+常見錯誤：
+  Conflict. The container name "/vision-mq" is already in use   → 已經有了，用 docker start
+  port is already allocated                                      → port 被別的程式用了
+  Cannot connect to the Docker daemon                            → Docker Desktop 沒開

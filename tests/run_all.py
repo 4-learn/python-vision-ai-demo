@@ -3,6 +3,7 @@
     python tests/run_all.py            Action 1、2 全部（Action 2 要 RabbitMQ）
     python tests/run_all.py 1          只跑 Action 1
     python tests/run_all.py 2          只跑 Action 2
+    python tests/run_all.py b          只跑 basics/（新工具的最小範例）
     python tests/run_all.py 5          只跑 Action 5（要 RabbitMQ、PostgreSQL）
     python tests/run_all.py 4          只跑 Action 4（要 RabbitMQ）
     python tests/run_all.py 3          只跑 Action 3（要 RabbitMQ；第一次會下載瑕疵資料集）
@@ -135,6 +136,20 @@ A5 = [
 ]
 
 
+BASICS = [
+    ("b01 path", ["basics/b01_path.py"], "tools.paths.VIDEO： helmet.mp4"),
+    ("b02 影片", ["basics/b02_opencv_video.py"], "讀了 323 格"),
+    ("b04 threading", ["basics/b04_threading.py"], "三台一起： 1.0 秒"),
+    ("b06 async", ["basics/b06_async.py"], "丟到別的 thread 等： 1.0 秒"),
+    ("b07 numpy", ["basics/b07_numpy.py"], "250 + 10 = [4]"),
+    ("b08 照片", ["basics/b08_opencv_image.py"], "和 imread 一樣嗎？ True"),
+    ("b09 輪廓", ["basics/b09_opencv_tools.py"], "面積 ≥ 200 的： 1 個"),
+    ("b10 卷積", ["basics/b10_conv_pictures.py"], "filter2D 算的 = 46.0"),
+    ("b11 torch", ["basics/b11_torch.py"], "x = 20 → 41.0"),
+    ("b12 CNN", ["basics/b12_cnn_layers.py"], "(576, 7, 7)"),
+]
+
+
 def run(name, args, expect, report):
     t0 = time.time()
     r = subprocess.run([PY] + args, cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace",
@@ -171,6 +186,8 @@ def main():
         items = items + A4
     if "5" in which:
         items = items + A5
+    if "b" in which:
+        items = items + BASICS
     REPORT.parent.mkdir(parents=True, exist_ok=True)
     bad = 0
     with open(REPORT, "w", encoding="utf-8") as report:
