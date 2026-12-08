@@ -3,6 +3,7 @@
     python tests/run_all.py            Action 1、2 全部（Action 2 要 RabbitMQ）
     python tests/run_all.py 1          只跑 Action 1
     python tests/run_all.py 2          只跑 Action 2
+    python tests/run_all.py 5          只跑 Action 5（要 RabbitMQ、PostgreSQL）
     python tests/run_all.py 4          只跑 Action 4（要 RabbitMQ）
     python tests/run_all.py 3          只跑 Action 3（要 RabbitMQ；第一次會下載瑕疵資料集）
 
@@ -109,6 +110,31 @@ A4 = [
 ]
 
 
+PG = "postgresql://vision:vision@localhost:5433/vision"
+A5 = [
+    ("5-1 解答", ["tests/check.py", "story/a5-1/many_writers.py", "--writers", "--db", "story/a5-1/start_platform.sh"], "pass"),
+    ("5-1 屍體", ["tests/check.py", "corpses/a5-1/many_writers.py", "--writers", "--db", "corpses/a5-1/start_platform.sh"], "fail"),
+    ("5-2 解答", ["tests/check.py", "story/a5-2/watch_cameras.py", "--platform-only"], "離線的攝影機： ['cam-02']"),
+    ("5-2 屍體", ["tests/check.py", "corpses/a5-2/watch_cameras.py", "--platform-only"], "離線的攝影機： []"),
+    ("5-3 解答", ["story/a5-3/dead_letter.py"], "photos.dead 有 1 張；photos.care 還剩 0 張"),
+    ("5-3 屍體", ["corpses/a5-3/dead_letter.py"], "photos.dead 有 0 張"),
+    ("5-4 解答", ["tests/check.py", "story/a5-4/attack.py", "--server", "story/a5-4"], "結果： 200 401 401 413 415 400 429"),
+    ("5-4 屍體", ["tests/check.py", "corpses/a5-4/attack.py", "--server", "corpses/a5-4"], "結果： 200 401 200 413 415 400 429"),
+    ("5-5 解答", ["tests/check.py", "story/a5-5/check_dashboard.py", "--platform-only"], "PATCH 2 false_alarm → 200"),
+    ("5-5 屍體", ["tests/check.py", "corpses/a5-5/check_dashboard.py", "--platform-only"], "false-alarm → 400"),
+    ("5-6 解答", ["story/a5-6/handover.py"], "3 / 3 個模型的指紋對得上"),
+    ("5-6 屍體", ["corpses/a5-6/handover.py"], "0 / 3 個模型的指紋對得上"),
+    ("5-7 解答", ["tests/check.py", "story/a5-7", "--prod"], "pass"),
+    ("5-7 屍體", ["tests/check.py", "corpses/a5-7", "--prod"], "fail"),
+    ("5-7 extra/1", ["tests/check.py", "corpses/a5-7-extra/1", "--prod"], "fail"),
+    ("5-7 extra/2", ["tests/check.py", "corpses/a5-7-extra/2", "--prod"], "fail"),
+    ("5-7 extra/3", ["tests/check.py", "corpses/a5-7-extra/3", "--prod"], "fail"),
+    ("5-7 extra/4", ["tests/check.py", "corpses/a5-7-extra/4", "--prod"], "fail"),
+    ("Homework 解答", ["tests/check.py", "story/homework", "--homework"], "pass"),
+    ("Homework 屍體", ["tests/check.py", "corpses/homework", "--homework"], "fail"),
+]
+
+
 def run(name, args, expect, report):
     t0 = time.time()
     r = subprocess.run([PY] + args, cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace",
@@ -143,6 +169,8 @@ def main():
         items = items + A3
     if "4" in which:
         items = items + A4
+    if "5" in which:
+        items = items + A5
     REPORT.parent.mkdir(parents=True, exist_ok=True)
     bad = 0
     with open(REPORT, "w", encoding="utf-8") as report:

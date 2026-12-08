@@ -225,6 +225,58 @@ def writers(script, db_url):
         h.stop([p])
 
 
+def with_platform(script):
+    """5-2、5-5：只開平台（SQLite，乾淨的），跑一支程式。"""
+    out = h.out_dir(script)
+    h.reset_platform(judge=False)
+    if not h.port_free(config.PLATFORM_PORT):
+        return False
+    p = h.start(["-m", "uvicorn", "--app-dir", "platform", "platform_db:app", "--port", str(config.PLATFORM_PORT)],
+                out / "platform.log")
+    try:
+        if not h.wait_ok(config.PLATFORM + "/summary", "平台", out / "platform.log"):
+            return False
+        r = subprocess.run([h.PY, script], cwd=h.ROOT, capture_output=True, text=True, timeout=300)
+        print(r.stdout.strip())
+        print(r.stderr.strip()[-300:])
+        return r.returncode == 0
+    finally:
+        h.stop([p])
+
+
+def with_server(script, app):
+    """5-4：只開這一格的 server，跑一支程式。"""
+    out = h.out_dir(script)
+    if not h.port_free(config.SERVER_PORT):
+        return False
+    p = h.start(["-m", "uvicorn", "--app-dir", app, "main:app", "--port", str(config.SERVER_PORT)], out / "server.log")
+    try:
+        if not h.wait_ok(config.SERVER + "/health", "server", out / "server.log"):
+            return False
+        r = subprocess.run([h.PY, script], cwd=h.ROOT, capture_output=True, text=True, timeout=300)
+        print(r.stdout.strip())
+        return r.returncode == 0
+    finally:
+        h.stop([p])
+
+
+def homework(folder):
+    """Homework：沒有判斷器 → 送 cam-01 → 假裝值班的人按 label → retrain 比新舊。"""
+    out = h.out_dir(folder)
+    h.reset_platform(judge=True)
+    procs = h.start_all("story/a1-7", out)
+    try:
+        h.warmup()
+        h.run_cam(["cam-01"], out)
+        time.sleep(2)
+        for name in ("label_like_a_human.py", "retrain.py"):
+            r = subprocess.run([h.PY, str(Path(folder) / name)], cwd=h.ROOT, capture_output=True, text=True, timeout=300)
+            print(r.stdout.strip(), r.stderr.strip()[-300:])
+    finally:
+        h.stop(procs)
+    return "換上去" in r.stdout
+
+
 PG = "postgresql://vision:vision@localhost:5433/vision"
 
 
@@ -488,10 +540,19 @@ def main():
     ap.add_argument("--db", default=None, help="5-1：平台用的 DB_URL（不寫＝SQLite）")
     ap.add_argument("--writers", action="store_true", help="5-1：8 個 worker 同時寫平台")
     ap.add_argument("--prod", action="store_true", help="5-7：上線版全部串起來")
+    ap.add_argument("--homework", action="store_true", help="Homework：看板的 label 重練判斷器")
+    ap.add_argument("--platform-only", action="store_true", help="5-2、5-5：只開平台，跑這支程式")
+    ap.add_argument("--server", default=None, help="5-4：只開這個資料夾的 server，跑這支程式")
     a = ap.parse_args()
     app = a.app.rstrip("/\\")
     expect = ANSWER_ONNX if a.onnx else ANSWER_PT
-    if a.prod:
+    if a.homework:
+        ok = homework(app)
+    elif a.platform_only:
+        ok = with_platform(app)
+    elif a.server:
+        ok = with_server(app, a.server)
+    elif a.prod:
         ok = prod(app)
     elif a.writers:
         ok = writers(app, a.db)
