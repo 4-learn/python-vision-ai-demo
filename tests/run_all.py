@@ -147,6 +147,16 @@ BASICS = [
     ("b10 卷積", ["basics/b10_conv_pictures.py"], "filter2D 算的 = 46.0"),
     ("b11 torch", ["basics/b11_torch.py"], "x = 20 → 41.0"),
     ("b12 CNN", ["basics/b12_cnn_layers.py"], "(576, 7, 7)"),
+    ("b13 pose", ["basics/b13_pose.py"], "(1, 17, 2)"),
+    ("b14 角度", ["basics/b14_angle.py"], "躺平   肩 (100, 100) 髖 (200, 105)： 87 度"),
+    ("b15 track", ["basics/b15_track.py"], "第 5 秒 track：id [1, 2]"),
+    ("b16 yaml", ["basics/b16_yaml.py"], "track_buffer = 30"),
+    ("b17 狀態", ["basics/b17_state.py"], "4 秒 id 1 倒著，已經 3 秒"),
+    ("b18 模糊", ["basics/b18_blur.py"], "模糊 51 × 51 清晰度 1.8"),
+    ("b19 環境變數", ["basics/b19_env.py"], "沒設 DB_URL"),
+    ("b20 資料庫", ["basics/b20_sqlalchemy_url.py"], "postgresql → [(1, 'cam-01'), (2, 'cam-02')]"),
+    ("b21 狀態碼", ["basics/b21_status_codes.py"], "正常     → 200"),
+    ("b23 指紋", ["basics/b23_sha256.py"], "573f36ded754dfb2"),
 ]
 
 

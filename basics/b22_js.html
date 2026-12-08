@@ -1,0 +1,34 @@
+<!doctype html>
+<!-- basics 22：JavaScript 最小範例。直接用瀏覽器打開這個檔（雙擊）就能跑，不用 server。
+     看板（platform/dashboard.html）用到的就是這四件事：變數、for、建立表格的一列、按鈕被按時做事。 -->
+<html lang="zh-Hant">
+<head><meta charset="utf-8"><title>basics 22：JavaScript</title></head>
+<body>
+<h1>JavaScript 最小範例</h1>
+<table border="1"><tbody id="rows"></tbody></table>
+<p id="msg">還沒按</p>
+<script>
+// 1. 變數、陣列（像 Python 的 list of dict）
+const events = [
+  {id: 1, camera: "cam-01", status: "open"},
+  {id: 2, camera: "cam-02", status: "pending_review"},
+];
+
+// 2. for 迴圈：每一筆做一列
+const rows = document.getElementById("rows");      // 找到網頁上的 <tbody>
+for (const e of events) {
+  const tr = document.createElement("tr");          // 做一列
+  tr.innerHTML = "<td>" + e.id + "</td><td>" + e.camera + "</td><td>" + e.status + "</td><td></td>";
+  // 3. 按鈕：按下去時做事（onclick）
+  const b = document.createElement("button");
+  b.textContent = "確認";
+  b.onclick = function () {
+    document.getElementById("msg").textContent = "按了第 " + e.id + " 筆（" + e.camera + "）";
+  };
+  tr.lastChild.appendChild(b);
+  rows.appendChild(tr);
+}
+console.log("共", events.length, "筆");             // F12 → Console 看得到（像 print）
+</script>
+</body>
+</html>
