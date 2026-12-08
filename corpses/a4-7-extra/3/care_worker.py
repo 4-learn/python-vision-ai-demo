@@ -26,14 +26,14 @@ def handle(item, ack):
         if p["id"] is None:
             continue
         key = (camera, p["id"])
-        if fall.torso_angle(p["kp"]) <= TILT:
+        if fall.torso_angle(p["kp"]) > TILT:
             since.pop(key, None)                # 站起來了：重新算
             continue
         if key not in since:
             since[key] = item["sec"]
         duration = round(item["sec"] - since[key], 1)
         x1, y1, x2, y2 = p["box"]
-        wide = round((y2 - y1) / (x2 - x1), 2)
+        wide = round((x2 - x1) / (y2 - y1), 2)
         event = alert.make_fall_event(camera, item["sec"], p["id"], wide, duration)
         status = alert.send(config.PLATFORM, event)
         print(camera, item["sec"], "秒 id", p["id"], "寬高", wide, "躺了", duration, "秒 →", status, flush=True)

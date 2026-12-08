@@ -105,7 +105,7 @@ A4 = [
     ("4-7 extra/1", ["tests/check.py", "corpses/a4-7-extra/1", "--care"], "fail"),
     ("4-7 extra/2", ["tests/check.py", "corpses/a4-7-extra/2", "--care"], "fail"),
     ("4-7 extra/3", ["tests/check.py", "corpses/a4-7-extra/3", "--care"], "fail"),
-    ("4-7 extra/4", ["tests/check.py", "corpses/a4-7-extra/4", "--care"], "fail"),
+    ("4-7 extra/4", ["tests/check.py", "corpses/a4-7-extra/4", "--care"], "做完 0 ／ 50 張"),
 ]
 
 

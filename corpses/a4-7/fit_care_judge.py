@@ -35,5 +35,5 @@ model = DecisionTreeClassifier(max_depth=2, random_state=0).fit(X, y)
 print(export_text(model, feature_names=["wide", "duration"]))
 print("訓練資料上答對", round(model.score(X, y), 2))
 
-joblib.dump({"model": model, "high": 0.7, "low": 0.3}, CARE_JUDGE)
+joblib.dump({"model": model, "high": 70, "low": 30}, CARE_JUDGE)
 print("存好", CARE_JUDGE.name, "：平台下一筆就會用它")

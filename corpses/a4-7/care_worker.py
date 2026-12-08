@@ -25,7 +25,7 @@ def handle(item, ack):
     for p in pose.track(models[camera], image):
         if p["id"] is None:
             continue
-        key = p["id"]
+        key = (camera, p["id"])
         if fall.torso_angle(p["kp"]) <= TILT:
             since.pop(key, None)                # 站起來了：重新算
             continue
