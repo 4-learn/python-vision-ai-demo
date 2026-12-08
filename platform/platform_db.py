@@ -21,6 +21,7 @@ DATA = ROOT / "story" / "my" / "platform"
 DATA.mkdir(parents=True, exist_ok=True)
 DB = DATA / "events.db"
 JUDGE = DATA / "judge.joblib"
+CARE_JUDGE = DATA / "care_judge.joblib"     # Action 4-7：照護機構的判斷器（看寬高比、躺了幾秒）
 
 DB_URL = "sqlite:///" + str(DB)      # 換成 postgresql://帳號:密碼@主機/資料庫 就是 PostgreSQL
 engine = create_engine(DB_URL)
@@ -36,6 +37,8 @@ class Event(Base):
     conf = Column(Float)                # 信心值
     duration = Column(Float)            # 已經持續幾秒
     alert_status = Column(String)       # open／pending_review／None
+    kind = Column(String, default="")   # Action 3、4：事件種類（no_helmet／defect／fall）
+    wide = Column(Float, default=0)     # Action 4：框的寬 ÷ 高
 
 
 Base.metadata.create_all(engine)
@@ -50,6 +53,22 @@ def decide_defect(conf):
     if conf >= 0.3:
         return "pending_review"
     return None
+
+
+def decide_care(wide, duration):
+    """Action 4-7：有照護判斷器就聽它；沒有就用規則：躺超過 3 秒、框是橫的。"""
+    if CARE_JUDGE.exists():
+        j = joblib.load(CARE_JUDGE)
+        X = pd.DataFrame([[wide, duration]], columns=["wide", "duration"])
+        score = j["model"].predict_proba(X)[0, 1]
+        if score >= j["high"]:
+            return "open"
+        if score >= j["low"]:
+            return "pending_review"
+        return None
+    if duration >= 3:
+        return "open"
+    return "pending_review"
 
 
 def decide(conf, duration):
@@ -76,13 +95,16 @@ def receive_event(event: dict, x_api_key: str = Header(default="")):
         raise HTTPException(status_code=401, detail="缺少或錯誤的 API Key")
     conf = event["confidence"]
     duration = event["detail"]["duration"]
-    if event.get("event_type") == "defect":
+    if event.get("event_type") == "fall":
+        status = decide_care(event["detail"]["wide"], duration)   # Action 4-7：照護機構
+    elif event.get("event_type") == "defect":
         status = decide_defect(conf)              # Action 3-7：瑕疵另一套規則
     else:
         status = decide(conf, duration)
     with Session(engine) as db:
         db.add(Event(camera=event.get("source", ""), sec=event["detail"]["sec"], conf=conf,
-                     duration=duration, alert_status=status))
+                     duration=duration, alert_status=status, kind=event.get("event_type", ""),
+                     wide=event["detail"].get("wide", 0)))
         db.commit()
     return {"status": "received", "alert_status": status}
 
@@ -91,7 +113,7 @@ def receive_event(event: dict, x_api_key: str = Header(default="")):
 def list_events():
     with Session(engine) as db:
         rows = db.query(Event).all()
-        return [{"id": e.id, "camera": e.camera, "sec": e.sec, "conf": e.conf,
+        return [{"id": e.id, "camera": e.camera, "sec": e.sec, "conf": e.conf, "kind": e.kind, "wide": e.wide,
                  "duration": e.duration, "alert_status": e.alert_status} for e in rows]
 
 

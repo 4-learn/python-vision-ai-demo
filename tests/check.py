@@ -242,6 +242,83 @@ def lines(app):
     return ok
 
 
+def care_round(app, out, label):
+    """開平台、server、care_worker；兩台照護攝影機送完；回傳平台的 summary。"""
+    from tools import mq
+    env = {"MQ_COUNT": "1"}
+    mq.purge_lines(("care",))
+    procs = h.start_all(app, out, env)
+    worker = h.start([str(Path(app) / "care_worker.py")], out / ("care-" + label + ".log"), env)
+    try:
+        for t in range(90):
+            if h.grep(out / ("care-" + label + ".log"), "等 photos"):
+                break
+            time.sleep(1)
+        cams = [h.start(["fake_care_cam.py", "room-a", "fall"], out / "cam-room-a.log"),
+                h.start(["fake_care_cam.py", "room-b", "shoelace"], out / "cam-room-b.log")]
+        for p in cams:
+            p.wait()
+        total = 25 + 25
+        last = -1
+        still = 0
+        for t in range(600):
+            time.sleep(1)
+            done = len(h.grep(out / ("care-" + label + ".log"), "[mq] 做完"))
+            if done >= total:
+                break
+            still = still + 1 if done == last else 0
+            last = done
+            if still >= 30:
+                print("✗ queue 卡住了：做完", done, "／", total, "張，30 秒都沒變")
+                break
+        return h.summary()
+    finally:
+        h.stop([worker] + procs)
+
+
+def care(app):
+    """Action 4-7：沒有照護判斷器跑一次（規則）→ fit → 有判斷器再跑一次，看誤報有沒有變少。"""
+    out = h.out_dir(app)
+    h.reset_platform(judge=True)
+    care_judge = h.PLATFORM_DIR / "care_judge.joblib"
+    if care_judge.exists():
+        care_judge.unlink()
+    try:
+        from tools import mq
+        mq.purge_lines(("care",))
+    except Exception:
+        print("✗ 連不上 RabbitMQ：先 docker run（看 2-2）")
+        return False
+    print("== 第一輪：沒有照護判斷器（規則：躺 ≥ 3 秒 open，其他 pending_review）")
+    first = care_round(app, out, "1")
+    print(first.get("by_camera"))
+    print("== fit 照護判斷器")
+    r = subprocess.run([h.PY, str(Path(app) / "fit_care_judge.py")], cwd=h.ROOT, capture_output=True, text=True)
+    print(r.stdout.strip())
+    if r.returncode != 0:
+        print(r.stderr[-500:])
+        return False
+    (h.PLATFORM_DIR / "events.db").unlink()
+    print("== 第二輪：有照護判斷器")
+    second = care_round(app, out, "2")
+    by = second.get("by_camera", {})
+    print(by)
+    a = by.get("room-a", {})
+    b = by.get("room-b", {})
+    ok = (a.get("events") == CARE_A[0] and a.get("open") == CARE_A[1] and b.get("open", 0) == 0
+          and b.get("events") == CARE_B)
+    print("解答：room-a", CARE_A[0], "筆、open", CARE_A[1], "；room-b（綁鞋帶）", CARE_B, "筆、open 0")
+    if ok:
+        print("✓ 修好了：跌倒有叫人，綁鞋帶不叫")
+    else:
+        print("✗ 還沒修好：和解答不一樣（看 room-a 有沒有 open、room-b 有沒有誤報）")
+    return ok
+
+
+CARE_A = (0, 0)    # 實測後填入：room-a 筆數、open
+CARE_B = 0         # 實測後填入：room-b 筆數
+
+
 LINE_A = (26, 22, 4)   # 瑕疵線 line-a：筆數、open、pending_review（models/defect-best.pt，4-learn 實測）
 
 
@@ -281,10 +358,13 @@ def main():
     ap.add_argument("--fake", action="store_true", help="沒有鏡頭：用 helmet.mp4 假裝鏡頭（老師驗收用）")
     ap.add_argument("--fresh", action="store_true", help="從頭來：沒有判斷器 → fit → 再跑一次")
     ap.add_argument("--lines", action="store_true", help="3-7：安全帽線＋瑕疵線一起送")
+    ap.add_argument("--care", action="store_true", help="4-7：照護線，沒判斷器 → fit → 有判斷器")
     a = ap.parse_args()
     app = a.app.rstrip("/\\")
     expect = ANSWER_ONNX if a.onnx else ANSWER_PT
-    if a.lines:
+    if a.care:
+        ok = care(app)
+    elif a.lines:
         ok = lines(app)
     elif a.race:
         ok = race(app, a.race)
