@@ -41,9 +41,9 @@ pip install -r requirements.txt
 | `esp32/` | 燒進 ESP32 的程式；學生只改 `config.h` |
 | `platform/` | 舊平台（綜合 Workshop 2 的 `platform_db.py`），port 8001 |
 | `config.py` | 電腦這端只改這個：`SERVER_PORT`、`PLATFORM_PORT` |
-| `fake_cam.py` | 路線 C（都沒有）：用 `data/video/helmet.mp4` 假裝攝影機 |
+| `fake_cam.py` | 路線 C：用 `data/video/helmet.mp4` 假裝攝影機（每次結果一樣，對答案用） |
 | `webcam_cam.py` | 路線 A（筆電鏡頭）：OpenCV 讀鏡頭，送的東西和 ESP32 一樣 |
-| `webcam/`、`video/` | 路線 A、C 的 1-1～1-3 練習（ESP32 那組做 `esp32/`） |
+| `webcam/`、`video/` | 路線 A、C 的 1-1～1-3 練習（每個人 A、B、C 三種都做；ESP32 是 `esp32/`） |
 | `reference/` | 上一門課沒教到的章節（OpenCV、EZCam、CNN 第一層、pose），之後的 Action 參考用 |
 
 ## Action 1：照片從攝影機走到伺服器
@@ -55,7 +55,7 @@ pip install -r requirements.txt
 python -m uvicorn --app-dir platform platform_db:app --port 8001
 # 終端機 2：收照片的 server
 python -m uvicorn --app-dir story/a1-7 main:app --host 0.0.0.0 --port 8000
-# 終端機 3：沒有板子就用假攝影機
+# 終端機 3：假攝影機（每個人都先跑這個對答案）
 python fake_cam.py
 ```
 
