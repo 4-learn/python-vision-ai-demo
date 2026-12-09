@@ -24,7 +24,9 @@ for sec, jpg in cam.read_video(VIDEO, every=6):
     image = look.esp32_look(cv2.imdecode(np.frombuffer(jpg, np.uint8), cv2.IMREAD_COLOR))
     if writer is None:
         h, w = image.shape[:2]
-        writer = cv2.VideoWriter(str(out), cv2.VideoWriter_fourcc(*"mp4v"), 5, (w, h))
+        writer = cv2.VideoWriter(str(out), cv2.VideoWriter_fourcc(*"avc1"), 5, (w, h))   # 播得出來的格式
+        if not writer.isOpened():
+            writer = cv2.VideoWriter(str(out), cv2.VideoWriter_fourcc(*"mp4v"), 5, (w, h))
     writer.write(image)
     count = count + 1
 writer.release()
