@@ -12,7 +12,7 @@ import cv2
 import numpy as np
 
 # 1. 畫一張 200×200 的灰色照片：一個大黑點、一個小黑點、一些雜點
-img = np.full((200, 200), 180, dtype=np.uint8)
+img = np.full((200, 200), 180, dtype=np.uint8)   # 200×200、每格都是 180（淺灰）＝正常表面
 cv2.circle(img, (60, 60), 25, 40, -1)           # 大黑點（半徑 25）
 cv2.circle(img, (150, 140), 6, 60, -1)          # 小黑點（半徑 6）
 rng = np.random.default_rng(0)
