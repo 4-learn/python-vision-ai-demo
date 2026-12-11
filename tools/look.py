@@ -27,7 +27,7 @@ def hist(image):
 
 
 def esp32_look(image, green=0.75, quality=80):
-    """ESP32-CAM（OV5640 預設白平衡）的樣子：綠色少一截 → 偏紫。
+    """模擬一台偏紫的相機：綠色少一截（預設 × 0.75，假設的數字）。
     quality 是 OpenCV 的 JPEG 畫質（0～100，越大越清楚）；ESP32 config.h 的 12 是另一套刻度（越小越清楚），約等於這裡的 80。"""
     f = image.astype(np.float32)
     f[:, :, 1] = f[:, :, 1] * green
@@ -78,7 +78,7 @@ def fix(image, mode="none", g=(1.0, 1.0, 1.0)):
 
 
 LIGHTS = {"none": (1.0, 1.0, 1.0),       # 正常
-          "purple": (1.0, 0.75, 1.0),    # 像教室的 ESP32：綠色少
+          "purple": (1.0, 0.75, 1.0),    # 偏紫（模擬）：綠色少
           "yellow": (0.6, 0.85, 1.0),    # 黃燈泡：藍色少
           "blue": (1.0, 0.95, 0.75),     # 日光燈：紅色少
           "green": (0.85, 1.0, 0.8)}     # 偏綠
