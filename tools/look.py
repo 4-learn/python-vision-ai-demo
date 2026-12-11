@@ -38,7 +38,11 @@ def esp32_look(image, green=0.75, quality=80):
 
 def white_balance(image):
     f = image.astype(np.float32)
+    # 照片原本是 (高, 寬, 3)，每一格有 B、G、R 三個數字
+    # 先把它變成 (高*寬, 3)，每一列就是一個像素的 B、G、R (一張長表)
+    # axis=0＝直的往下算，每一欄 (column) 得到一個答案
     mean = f.reshape(-1, 3).mean(axis=0)
+    # 三個平均的平均（例 138）÷ 自己 → 各乘多少，把三個拉成一樣
     f = f * (mean.mean() / mean)
     return f.clip(0, 255).astype(np.uint8)
 
