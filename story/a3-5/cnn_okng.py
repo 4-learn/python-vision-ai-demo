@@ -48,10 +48,11 @@ x_train, y_train = load("train")
 x_test, y_test = load("test")
 print("訓練", len(x_train), "張、考試", len(x_test), "張（OK、NG 各半）")
 
-# 1. 借別人練好的 CNN，前面全部凍住
+# 1. 借別人練好的 CNN
 model = mobilenet_v3_small(weights=MobileNet_V3_Small_Weights.DEFAULT)
 for p in model.parameters():
     p.requires_grad = False
+
 # 2. 最後一層換成 2 類：OK、NG（只有這層會學）
 model.classifier[3] = nn.Linear(model.classifier[3].in_features, 2)
 optimizer = torch.optim.Adam(model.classifier.parameters(), lr=1e-3)
@@ -59,15 +60,23 @@ loss_fn = nn.CrossEntropyLoss()
 
 for epoch in range(1, 9):
     model.train()
+    # 把 366 張照片的編號洗牌。
     order = torch.randperm(len(x_train))
     for i in range(0, len(x_train), 32):
         idx = order[i:i + 32]
+        # 清掉上一批算出來的方向
         optimizer.zero_grad()
+        # 猜，再算差多少
         loss = loss_fn(model(x_train[idx]), y_train[idx])
+        # 想：最後一層的數字該往哪邊改，loss 才會變小。
         loss.backward()
+        # 改：照剛剛算出的方向，把最後一層的數字改一點點。
         optimizer.step()
+    # 切換成「考試模式」
     model.eval()
+    # 只考試、不學習
     with torch.no_grad():
+        # 考 50 張，算答對幾成。由裡往外看
         acc = (model(x_test).argmax(dim=1) == y_test).float().mean().item()
     print("第", epoch, "輪：考試準確率", round(acc, 2))
 

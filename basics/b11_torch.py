@@ -19,11 +19,14 @@ y = 2 * x + 1
 print("1. x 的 shape：", tuple(x.shape), "；前三筆 y：", y[:3].flatten().tolist())
 
 # 2. 模型：一層 y = w·x + b
+# Linear 是最簡單的一種模型（也叫一「層」）
 model = nn.Linear(1, 1)
 print("2. 一開始 w =", round(model.weight.item(), 2), "、b =", round(model.bias.item(), 2), "（亂數）")
 
 # 3. 訓練
+# nn.MSELoss(): 打分數的工具：量「猜的」和「答案」差多遠，越小越準
 loss_fn = nn.MSELoss()
+# 負責改 w、b 的工具：每一步照 loss 往對的方向改一點點（lr＝一次改多大步）
 optimizer = torch.optim.Adam(model.parameters(), lr=0.1)
 for step in range(1, 301):
     optimizer.zero_grad()          # 清掉上一步的方向
