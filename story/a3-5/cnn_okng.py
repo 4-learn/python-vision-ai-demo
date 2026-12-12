@@ -1,7 +1,7 @@
 """Action 3-5：讓模型自己學 kernel：CNN 遷移學習，判斷零件 OK 還是 NG。
 
 借一個別人在 ImageNet 練好的 CNN（MobileNet），前面的 kernel 不動，只重練最後一層。
-OK、NG 各取一樣多張（不然模型全猜 NG 也有 80% 準）。CPU 約 1 分鐘。
+OK、NG 各取一樣多張（不然模型全猜 NG 也有 85% 準：train 裡 NG 1012／1195 張）。CPU 約 1 分鐘。
 執行（在 repo 根目錄）：
     python story/a3-5/cnn_okng.py
 """
